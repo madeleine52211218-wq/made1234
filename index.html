@@ -346,7 +346,7 @@
               <h2 class="text-base font-bold text-slate-900">刪除缺失值資料列</h2>
               <span id="missingDataCountBadge" class="rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700">檢查中</span>
             </div>
-            <p class="mt-0.5 text-xs text-slate-500">只刪除「選取欄位中有缺失值」的資料列，不會清除沒有缺失值的完整資料。</p>
+            <p class="mt-0.5 text-xs text-slate-500">依選取欄位刪除含空白、NA、N/A、null、-、缺失或未知的資料列；「無」視為有效值。若條件會刪光資料，按鈕將停用。</p>
           </div>
           <button id="undoMissingCleanupBtn" type="button" disabled class="hidden rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40">復原刪除</button>
         </div>
@@ -962,7 +962,7 @@
       if (val === null || val === undefined) return true;
       const s = String(val).trim();
       if (s === '') return true;
-      return /^(na|n\/a|null|nil|nan|none|missing|缺失|未知|無)$/i.test(s);
+      return /^(na|n\/a|null|nil|nan|none|missing|-|缺失|未知)$/i.test(s);
     }
 
     function getMissingTargetRows() {
@@ -986,10 +986,18 @@
       const rows = getMissingTargetRows();
       const cols = getSelectedMissingColumns();
       const count = rows.filter(row => rowHasMissingInColumns(row, cols)).length;
+      const remainingDatasetRows = state.rawRows.length - count;
       badge.textContent = `${count} 筆符合`;
       badge.className = `rounded-full px-2 py-0.5 text-[11px] font-semibold ${count ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'}`;
       const scopeLabel = document.getElementById('missingScopeSelect')?.value === 'all' ? '整份資料集' : '目前篩選範圍';
-      preview.textContent = `${scopeLabel}共 ${rows.length} 筆；選取欄位將刪除 ${count} 筆，保留 ${rows.length - count} 筆。`;
+      preview.textContent = `${scopeLabel}共 ${rows.length} 筆；將刪除 ${count} 筆，資料集剩餘 ${remainingDatasetRows} 筆。`;
+      const deleteButton = document.getElementById('deleteMissingRowsBtn');
+      if (deleteButton) {
+        deleteButton.disabled = count > 0 && remainingDatasetRows === 0;
+        deleteButton.title = deleteButton.disabled ? '這些條件會刪除所有資料列，請改選較具體的欄位。' : '';
+        deleteButton.classList.toggle('opacity-50', deleteButton.disabled);
+        deleteButton.classList.toggle('cursor-not-allowed', deleteButton.disabled);
+      }
     }
 
     function parseDateISO(val) {
@@ -2419,8 +2427,13 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
       }
 
       const beforeCount = state.rawRows.length;
+      const remainingRows = state.rawRows.filter(row => !toDelete.has(row));
+      if (!remainingRows.length) {
+        showToast('為避免誤刪，這次操作不會刪除全部資料。請改選特定欄位，或縮小篩選範圍後再試。', 'error');
+        return;
+      }
       state.missingCleanupBackups.push([...state.rawRows]);
-      state.rawRows = state.rawRows.filter(row => !toDelete.has(row));
+      state.rawRows = remainingRows;
 
       const undoBtn = document.getElementById('undoMissingCleanupBtn');
       undoBtn.disabled = false;
