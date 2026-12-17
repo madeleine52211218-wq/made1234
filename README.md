@@ -1,28 +1,25 @@
 # 生統數據分析與投稿級繪圖網站
 
-## GitHub Pages 與 Python 引擎
+## GitHub Pages（不需部署 Python 伺服器）
 
-GitHub Pages 只能託管 HTML、CSS、JavaScript，不能執行 `app.py` 的 SciPy、Statsmodels、Seaborn 或 Lifelines 計算。因此，部署到 GitHub Pages 後：
+GitHub Pages 上的統計檢定、Seaborn 繪圖、Kaplan-Meier 與 Cox 分析會透過 Pyodide 在使用者的瀏覽器執行，不需要 Render 或其他 Python API 服務。
 
-- 總覽儀表板可離線使用。
-- 統計檢定、繪圖與存活分析需要另外部署 Python 引擎。
+- 第一次執行分析時，瀏覽器會從 CDN 載入 Pyodide 和所需的 Python 套件，請保持網路連線。
+- 資料只在使用者的瀏覽器記憶體中處理，不會傳送到 Python 伺服器。
+- 載入完成後，描述統計、Welch t-test、ANOVA、卡方、相關分析、ROC、Seaborn 圖表、Kaplan-Meier 與 Cox 分析都在瀏覽器執行。
 
-推送到 `main` 分支後，GitHub Actions 會自動部署 `index.html`。網站網址：
+網站網址：
 
 <https://madeleine52211218-wq.github.io/made1234/>
 
-## 部署 Python 引擎
+GitHub Pages 從 `main` 分支根目錄發布 `index.html`。一般使用不需要額外部署 Python 引擎。
 
-1. 登入 Render（https://render.com）。
-2. 選擇 **New > Blueprint**，連接本 GitHub 倉庫。
-3. Render 會讀取 `render.yaml`，部署 `app.py`。
-4. 部署完成後取得類似 `https://biostat-analysis-api.onrender.com` 的網址。
-5. 開啟 GitHub Pages 網站，在「尚未偵測到本機 Python 生統引擎」提示中填入網址並點擊「儲存並連線」。
+## 本機執行（可選）
 
-本機執行：
+如果想在本機執行傳統 Python HTTP 伺服器而非瀏覽器內的 Pyodide：
 
 ```bash
 python3 app.py
 ```
 
-或雙擊 `啟動生統網站.command`。
+或雙擊 `start-biostat.command`。這不是 GitHub Pages 使用的必要步驟。

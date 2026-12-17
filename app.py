@@ -1179,6 +1179,27 @@ def run_cox_analysis(payload: dict):
     })
 
 
+def run_api_request(endpoint: str, payload: dict) -> dict:
+    if endpoint == "/api/stats/descriptive":
+        df = pd.DataFrame(payload.get("rows", []))
+        result = run_descriptive_stats(
+            df, payload.get("value_col"), payload.get("group_col") or None
+        )
+    elif endpoint == "/api/stats/compare":
+        result = run_statistical_test(payload)
+    elif endpoint == "/api/stats/roc":
+        result = run_roc_analysis(payload)
+    elif endpoint == "/api/plot/seaborn":
+        result = run_seaborn_plot(payload)
+    elif endpoint == "/api/survival/km":
+        result = run_km_analysis(payload)
+    elif endpoint == "/api/survival/cox":
+        result = run_cox_analysis(payload)
+    else:
+        raise ValueError(f"Unknown endpoint: {endpoint}")
+    return {"ok": True, **result}
+
+
 # =============================================================================
 # 4. HTTP Handler
 # =============================================================================
@@ -1219,31 +1240,20 @@ class BiostatHandler(SimpleHTTPRequestHandler):
     def do_POST(self):
         parsed = urlparse(self.path)
         try:
+            if parsed.path not in {
+                "/api/stats/descriptive",
+                "/api/stats/compare",
+                "/api/stats/roc",
+                "/api/plot/seaborn",
+                "/api/survival/km",
+                "/api/survival/cox",
+            }:
+                self._send_json(404, {"ok": False, "error": f"Unknown endpoint: {parsed.path}"})
+                return
             length = int(self.headers.get("Content-Length", 0))
             raw = self.rfile.read(length)
             payload = json.loads(raw.decode("utf-8")) if raw else {}
-
-            if parsed.path == "/api/stats/descriptive":
-                df = pd.DataFrame(payload.get("rows", []))
-                res = run_descriptive_stats(df, payload.get("value_col"), payload.get("group_col") or None)
-                self._send_json(200, {"ok": True, **res})
-            elif parsed.path == "/api/stats/compare":
-                res = run_statistical_test(payload)
-                self._send_json(200, {"ok": True, **res})
-            elif parsed.path == "/api/stats/roc":
-                res = run_roc_analysis(payload)
-                self._send_json(200, {"ok": True, **res})
-            elif parsed.path == "/api/plot/seaborn":
-                res = run_seaborn_plot(payload)
-                self._send_json(200, {"ok": True, **res})
-            elif parsed.path == "/api/survival/km":
-                res = run_km_analysis(payload)
-                self._send_json(200, {"ok": True, **res})
-            elif parsed.path == "/api/survival/cox":
-                res = run_cox_analysis(payload)
-                self._send_json(200, {"ok": True, **res})
-            else:
-                self._send_json(404, {"ok": False, "error": f"Unknown endpoint: {parsed.path}"})
+            self._send_json(200, run_api_request(parsed.path, payload))
         except Exception as exc:
             self._send_json(400, {"ok": False, "error": str(exc)})
 

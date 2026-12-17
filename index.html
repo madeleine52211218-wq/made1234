@@ -7,6 +7,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -147,9 +148,9 @@
                 <span class="h-1.5 w-1.5 rounded-full bg-indigo-600"></span>
                 內建資料：TCGA 胰臟癌臨床數據 (176 筆)
               </span>
-              <span id="backendStatusBadge" class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
+              <span id="engineStatusBadge" class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
                 <span class="h-1.5 w-1.5 rounded-full bg-slate-400"></span>
-                檢查 Python 統計引擎中...
+                瀏覽器統計引擎首次使用時載入
               </span>
             </div>
             <p id="datasetDesc" class="mt-0.5 text-xs text-slate-500">
@@ -212,21 +213,9 @@
       <button id="closeToastBtn" type="button" class="rounded-lg p-1 opacity-70 hover:opacity-100">✕</button>
     </div>
 
-    <!-- Backend Offline Warning Banner (shown only if Python server not running) -->
-    <div id="backendOfflineBanner" class="hidden rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-      <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p class="font-bold">⚠️ 尚未偵測到本機 Python 生統引擎（<code>app.py</code>）</p>
-          <p class="mt-0.5 text-xs text-amber-800">
-            「總覽儀表板」可離線使用。若網站由 GitHub Pages 開啟，請先部署本專案的 Python 引擎並填入引擎網址；本機使用可雙擊 <code>啟動生統網站.command</code>。
-          </p>
-          <div class="mt-2 flex flex-col gap-2 sm:flex-row">
-            <input id="backendUrlInput" type="url" placeholder="Python 引擎網址，例如 https://biostat-api.onrender.com" class="min-w-0 flex-1 rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs text-slate-800" />
-            <button id="saveBackendUrlBtn" type="button" class="shrink-0 rounded-lg bg-sky-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-sky-800">儲存並連線</button>
-          </div>
-        </div>
-        <button id="retryBackendBtn" type="button" class="shrink-0 rounded-xl bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700">重新連線檢查</button>
-      </div>
+    <div id="engineInfoBanner" class="rounded-2xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900">
+      <p class="font-bold">統計與繪圖直接在你的瀏覽器執行，不需部署或連線 Python 伺服器。</p>
+      <p id="engineStatusMessage" class="mt-1 text-xs text-sky-800">首次使用分析功能時會下載統計套件；資料只在此瀏覽器內處理，不會上傳。</p>
     </div>
 
     <!-- =================================================================== -->
@@ -511,7 +500,7 @@
       <section class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
         <div class="flex flex-col justify-between gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-center">
           <div>
-            <h2 class="text-base font-bold text-slate-900">統計檢定與描述統計分析（SciPy / Statsmodels 標準演算法）</h2>
+            <h2 class="text-base font-bold text-slate-900">統計檢定與描述統計分析（瀏覽器內 SciPy / Statsmodels）</h2>
             <p class="mt-0.5 text-xs text-slate-500">同時呈現有母數與無母數檢定、常態性與變異數同質性診斷，協助快速判斷最適檢定方法</p>
           </div>
           <button id="runStatsBtn" type="button" class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700">
@@ -862,7 +851,7 @@
   </main>
 
   <footer class="mx-auto max-w-7xl px-4 pb-8 pt-2 text-center text-xs text-slate-400 sm:px-6 lg:px-8">
-    總覽儀表板支援純前端離線瀏覽・進階生統檢定與投稿級繪圖由本機 Python（SciPy / Statsmodels / Seaborn / Lifelines）即時運算
+    所有統計檢定、投稿級繪圖與存活分析皆在瀏覽器本機運算，不會上傳資料
   </footer>
 
   <script>
@@ -916,8 +905,8 @@
     // =========================================================================
     const state = {
       activeTab: 'dashboard',
-      backendOnline: false,
-      apiBase: '',
+      engineReady: false,
+      pyodide: null,
       rawRows: [],
       columns: [],
       columnTypes: {},
@@ -1181,56 +1170,87 @@
     }
 
     // =========================================================================
-    // 4. Backend Health & API Client
+    // 4. In-browser Python Runtime & Analysis Client
     // =========================================================================
-    async function checkBackendHealth() {
-      const badge = document.getElementById('backendStatusBadge');
-      const banner = document.getElementById('backendOfflineBanner');
-      const candidates = [];
-      const configuredBase = (localStorage.getItem('biostatBackendUrl') || '').trim().replace(/\/$/, '');
-      if (configuredBase) candidates.push(configuredBase);
-      if (window.location.protocol.startsWith('http') && !window.location.hostname.endsWith('github.io')) candidates.push('');
-      for (let port = 8765; port <= 8774; port++) {
-        const base = `http://127.0.0.1:${port}`;
-        if (!candidates.includes(base)) candidates.push(base);
-      }
+    const PYODIDE_VERSION = '0.29.3';
+    const PYODIDE_INDEX_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
+    let browserEngineLoad = null;
+    let analysisQueue = Promise.resolve();
 
-      for (const base of candidates) {
-        try {
-          const resp = await fetch(`${base}/api/health`, { method: 'GET' });
-          if (resp.ok) {
-            state.backendOnline = true;
-            state.apiBase = base;
-            badge.className = 'inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/20';
-            badge.innerHTML = `<span class="h-1.5 w-1.5 rounded-full bg-emerald-600"></span> Python 生統引擎已連線`;
-            banner.classList.add('hidden');
-            return true;
-          }
-        } catch (_) {}
-      }
+    function setBrowserEngineStatus(label, message, tone = 'loading') {
+      const badge = document.getElementById('engineStatusBadge');
+      const messageBox = document.getElementById('engineStatusMessage');
+      const tones = {
+        loading: ['bg-sky-50 text-sky-700 ring-sky-600/20', 'bg-sky-500'],
+        ready: ['bg-emerald-50 text-emerald-700 ring-emerald-600/20', 'bg-emerald-600'],
+        error: ['bg-rose-50 text-rose-700 ring-rose-600/20', 'bg-rose-600']
+      };
+      const [badgeTone, dotTone] = tones[tone];
+      badge.className = `inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${badgeTone}`;
+      badge.innerHTML = `<span class="h-1.5 w-1.5 rounded-full ${dotTone}"></span>${escapeHtml(label)}`;
+      messageBox.textContent = message;
+    }
 
-      state.backendOnline = false;
-      badge.className = 'inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-600/20';
-      badge.innerHTML = `<span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span> 離線模式（僅總覽儀表板）`;
-      banner.classList.remove('hidden');
-      return false;
+    async function loadBrowserEngine() {
+      if (state.engineReady) return state.pyodide;
+      if (browserEngineLoad) return browserEngineLoad;
+
+      browserEngineLoad = (async () => {
+        setBrowserEngineStatus('載入瀏覽器統計引擎', '首次使用會下載 Pyodide 與統計套件，請保持網路連線；分析資料不會離開此瀏覽器。');
+        if (typeof globalThis.loadPyodide !== 'function') {
+          throw new Error('無法載入 Pyodide。請確認網路可連線至 cdn.jsdelivr.net，並重新整理頁面。');
+        }
+
+        const pyodide = await globalThis.loadPyodide({ indexURL: PYODIDE_INDEX_URL });
+        setBrowserEngineStatus('載入數值運算套件', '正在載入 NumPy、Pandas、SciPy、Statsmodels 與 Matplotlib…');
+        await pyodide.loadPackage(['numpy', 'pandas', 'scipy', 'statsmodels', 'matplotlib', 'micropip']);
+        setBrowserEngineStatus('安裝統計與繪圖套件', '正在準備 Seaborn 與 Lifelines；這些套件只會載入至目前瀏覽器。');
+        await pyodide.runPythonAsync(
+          "import micropip\nawait micropip.install(['seaborn==0.13.2', 'lifelines==0.30.0'])"
+        );
+
+        const sourceUrl = new URL('app.py', window.location.href);
+        const sourceResponse = await fetch(sourceUrl);
+        if (!sourceResponse.ok) {
+          throw new Error(`無法載入統計程式 app.py（HTTP ${sourceResponse.status}）。`);
+        }
+        pyodide.FS.writeFile('/app.py', await sourceResponse.text());
+        await pyodide.runPythonAsync("import sys\nsys.path.insert(0, '/')\nimport app");
+
+        state.pyodide = pyodide;
+        state.engineReady = true;
+        setBrowserEngineStatus('瀏覽器統計引擎已就緒', '分析完全在此瀏覽器執行；資料不會上傳至伺服器。', 'ready');
+        return pyodide;
+      })().catch((error) => {
+        browserEngineLoad = null;
+        state.pyodide = null;
+        state.engineReady = false;
+        const message = error && error.message ? error.message : String(error);
+        setBrowserEngineStatus('瀏覽器統計引擎載入失敗', `載入失敗：${message}。請確認網路連線後重新執行。`, 'error');
+        throw new Error(`瀏覽器統計引擎載入失敗：${message}`);
+      });
+
+      return browserEngineLoad;
     }
 
     async function callApi(endpoint, payload) {
-      if (!state.backendOnline) {
-        const ok = await checkBackendHealth();
-        if (!ok) throw new Error('尚未連線至 Python 後端伺服器（請執行 python3 app.py 或雙擊 啟動生統網站.command）。');
-      }
-      const resp = await fetch(`${state.apiBase}${endpoint}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+      const request = analysisQueue.then(async () => {
+        const pyodide = await loadBrowserEngine();
+        pyodide.globals.set('_browser_endpoint', endpoint);
+        pyodide.globals.set('_browser_payload_json', JSON.stringify(payload));
+        const response = await pyodide.runPythonAsync(`
+import json
+import app as _biostat_app
+_payload = json.loads(_browser_payload_json)
+_result = _biostat_app.run_api_request(_browser_endpoint, _payload)
+json.dumps(_result, ensure_ascii=False, allow_nan=False)
+`);
+        const data = JSON.parse(response);
+        if (!data.ok) throw new Error(data.error || '瀏覽器統計運算失敗。');
+        return data;
       });
-      const data = await resp.json();
-      if (!resp.ok || !data.ok) {
-        throw new Error(data.error || `伺服器錯誤 (${resp.status})`);
-      }
-      return data;
+      analysisQueue = request.catch(() => {});
+      return request;
     }
 
     function getAnalysisRows() {
@@ -1871,7 +1891,7 @@
       const method = document.getElementById('statMethod').value;
       const rows = getAnalysisRows();
       const area = document.getElementById('statsResultArea');
-      area.innerHTML = `<div class="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">正在呼叫 SciPy / Statsmodels 進行統計運算...</div>`;
+      area.innerHTML = `<div class="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">正在瀏覽器內載入統計引擎並計算...</div>`;
 
       try {
         if (method === 'descriptive') {
@@ -2441,9 +2461,8 @@
         });
         document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== `tab-${target}`));
 
-        // Auto-render on first visit if backend online
-        if (target === 'seaborn' && !state.lastSeabornResult && state.backendOnline) executeSeabornPlot();
-        if (target === 'survival' && !state.lastKmResult && state.backendOnline) executeSurvivalAnalysis();
+        if (target === 'seaborn' && !state.lastSeabornResult) executeSeabornPlot();
+        if (target === 'survival' && !state.lastKmResult) executeSurvivalAnalysis();
       });
     });
 
@@ -2475,29 +2494,6 @@
     document.getElementById('csvFileInput').addEventListener('change', (e) => { if (e.target.files[0]) handleCSVFile(e.target.files[0]); e.target.value = ''; });
     document.getElementById('exportFilteredBtn').addEventListener('click', exportFilteredCSV);
     document.getElementById('closeToastBtn').addEventListener('click', () => document.getElementById('statusToast').classList.add('hidden'));
-    document.getElementById('retryBackendBtn').addEventListener('click', checkBackendHealth);
-    document.getElementById('saveBackendUrlBtn').addEventListener('click', async () => {
-      const input = document.getElementById('backendUrlInput');
-      let base = input.value.trim();
-      if (!base) {
-        localStorage.removeItem('biostatBackendUrl');
-        showToast('已清除自訂 Python 引擎網址。', 'success');
-      } else {
-        try {
-          const url = new URL(base);
-          if (!['http:', 'https:'].includes(url.protocol)) throw new Error();
-          base = url.origin;
-          localStorage.setItem('biostatBackendUrl', base);
-          input.value = base;
-          showToast('已儲存 Python 引擎網址，正在連線...', 'success');
-        } catch (_) {
-          showToast('請輸入有效的 http:// 或 https:// 引擎網址。', 'error');
-          return;
-        }
-      }
-      await checkBackendHealth();
-    });
-    document.getElementById('backendUrlInput').value = localStorage.getItem('biostatBackendUrl') || '';
     document.getElementById('useFilteredForAnalysis').addEventListener('change', () => {
       document.getElementById('analysisRowCountBadge').textContent = getAnalysisRows().length.toLocaleString('zh-TW');
     });
@@ -2618,10 +2614,6 @@
 
     // Init
     loadDataset(DEFAULT_RAW_DATA, Object.keys(DEFAULT_RAW_DATA[0]), { ...DEFAULT_META });
-    checkBackendHealth();
-    setInterval(() => {
-      if (!state.backendOnline) checkBackendHealth();
-    }, 3000);
   </script>
 </body>
 </html>
