@@ -256,6 +256,112 @@ def run_statistical_test(payload: dict):
     group_col = payload.get("group_col")
     selected_groups = payload.get("selected_groups") or []
 
+    if test_type == "one_sample":
+        if not val_col:
+            raise ValueError("請選擇數值變數進行單一樣本 t 檢定。")
+        try:
+            popmean = float(payload.get("popmean", 0))
+        except (TypeError, ValueError) as exc:
+            raise ValueError("比較基準值必須是有效數字。") from exc
+        if not math.isfinite(popmean):
+            raise ValueError("比較基準值必須是有限數字。")
+        values = to_numeric_series(df[val_col]).dropna().to_numpy(dtype=float)
+        if len(values) < 2:
+            raise ValueError(f"有效樣本數僅 {len(values)} 筆，至少需要 2 筆。")
+        sd = float(np.std(values, ddof=1))
+        if sd == 0:
+            raise ValueError("樣本變異數為 0，無法計算單一樣本 t 統計量。")
+        result = stats.ttest_1samp(values, popmean, alternative="two-sided")
+        dfree = len(values) - 1
+        mean_diff = float(np.mean(values) - popmean)
+        se = sd / math.sqrt(len(values))
+        margin = float(stats.t.ppf(0.975, dfree) * se)
+        return clean_val({
+            "test_type": "one_sample",
+            "value_col": val_col,
+            "n": len(values),
+            "popmean": popmean,
+            "mean": float(np.mean(values)),
+            "sd": sd,
+            "t": float(result.statistic),
+            "df": dfree,
+            "p": float(result.pvalue),
+            "mean_diff": mean_diff,
+            "ci95_low": mean_diff - margin,
+            "ci95_high": mean_diff + margin,
+            "cohens_d": mean_diff / sd,
+        })
+
+    if test_type == "paired_t":
+        if not val_col or not val2_col:
+            raise ValueError("請選擇兩個數值欄位進行配對檢定。")
+        if val_col == val2_col:
+            raise ValueError("配對檢定必須使用兩個不同的數值欄位。")
+        work = pd.DataFrame({
+            "first": to_numeric_series(df[val_col]),
+            "second": to_numeric_series(df[val2_col]),
+        }).dropna()
+        n = len(work)
+        if n < 2:
+            raise ValueError(f"完整配對樣本僅 {n} 對，至少需要 2 對。")
+        differences = (work["first"] - work["second"]).to_numpy(dtype=float)
+        sd_diff = float(np.std(differences, ddof=1))
+        if sd_diff == 0:
+            raise ValueError("配對差值沒有變異，無法計算配對 t 統計量。")
+        t_result = stats.ttest_rel(work["first"], work["second"], alternative="two-sided")
+        dfree = n - 1
+        mean_diff = float(np.mean(differences))
+        se = sd_diff / math.sqrt(n)
+        margin = float(stats.t.ppf(0.975, dfree) * se)
+        nonzero_differences = differences[differences != 0]
+        if len(nonzero_differences) == 0:
+            raise ValueError("所有配對差值皆為 0，無法計算 Wilcoxon 檢定。")
+        wilcoxon = stats.wilcoxon(differences, alternative="two-sided")
+        shapiro = stats.shapiro(differences) if 3 <= n <= 5000 else None
+        return clean_val({
+            "test_type": "paired_t",
+            "var1": val_col,
+            "var2": val2_col,
+            "n": n,
+            "mean_diff": mean_diff,
+            "median_diff": float(np.median(differences)),
+            "paired_t": {
+                "t": float(t_result.statistic),
+                "df": dfree,
+                "p": float(t_result.pvalue),
+                "ci95_low": mean_diff - margin,
+                "ci95_high": mean_diff + margin,
+                "cohens_dz": mean_diff / sd_diff,
+            },
+            "wilcoxon": {
+                "statistic": float(wilcoxon.statistic),
+                "p": float(wilcoxon.pvalue),
+            },
+            "shapiro_p": float(shapiro.pvalue) if shapiro is not None else None,
+        })
+
+    if test_type == "normality":
+        if not val_col:
+            raise ValueError("請選擇數值變數進行常態性檢定。")
+        values = to_numeric_series(df[val_col]).dropna().to_numpy(dtype=float)
+        n = len(values)
+        has_variance = n > 1 and float(np.var(values, ddof=1)) > 0
+        shapiro = stats.shapiro(values) if has_variance and 3 <= n <= 5000 else None
+        normaltest = stats.normaltest(values) if has_variance and n >= 8 else None
+        return clean_val({
+            "test_type": "normality",
+            "value_col": val_col,
+            "n": n,
+            "shapiro": {
+                "statistic": float(shapiro.statistic),
+                "p": float(shapiro.pvalue),
+            } if shapiro is not None else None,
+            "normaltest": {
+                "statistic": float(normaltest.statistic),
+                "p": float(normaltest.pvalue),
+            } if normaltest is not None else None,
+        })
+
     # -------------------------------------------------------------------------
     # A. Two-group comparison: Welch's t-test (+ Student t + Mann-Whitney U)
     # -------------------------------------------------------------------------

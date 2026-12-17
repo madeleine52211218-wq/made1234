@@ -6,7 +6,8 @@ GitHub Pages 上的統計檢定、Seaborn 繪圖、Kaplan-Meier 與 Cox 分析�
 
 - 第一次執行分析時，瀏覽器會從 CDN 載入 Pyodide 和所需的 Python 套件，請保持網路連線。
 - 資料只在使用者的瀏覽器記憶體中處理，不會傳送到 Python 伺服器。
-- 載入完成後，描述統計、Welch t-test、ANOVA、卡方、相關分析、ROC、Seaborn 圖表、Kaplan-Meier 與 Cox 分析都在瀏覽器執行。
+- 載入完成後，統計分析方法包含描述統計、單一樣本 t 檢定、兩獨立組與配對樣本比較、多組比較、類別關聯、Pearson／Spearman 相關、常態性檢定及 ROC；Seaborn 圖表、Kaplan-Meier 與 Cox 分析也都在瀏覽器執行。
+- 兩獨立組比較提供 Welch／Student t-test 與 Mann–Whitney U；配對比較提供配對 t-test 與 Wilcoxon 符號等級檢定；多組比較提供單因子／Welch ANOVA、Kruskal–Wallis 與事後比較。
 
 網站網址：
 
