@@ -978,7 +978,7 @@
           <section id="handoverForm" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div class="mb-5">
               <h2 class="text-lg font-bold text-slate-900">研究／資料分析交接報告</h2>
-              <p class="mt-1 text-sm text-slate-500">自動帶入目前資料概況、篩選條件與最近一次成功的統計檢定；填寫交接重點後即可產生報告。</p>
+              <p class="mt-1 text-sm text-slate-500">自動帶入目前資料概況，以及本次資料集載入後成功執行的統計檢定、Seaborn 圖表與存活分析結果（含圖表）；填寫交接重點後即可產生報告。</p>
             </div>
             <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
@@ -1015,7 +1015,7 @@
               <button id="printHandoverBtn" type="button" disabled class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40">列印／另存 PDF</button>
               <button id="downloadHandoverBtn" type="button" disabled class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40">下載 Markdown</button>
             </div>
-            <p class="mt-3 text-xs text-slate-500">報告僅在本機瀏覽器產生，不會上傳；下載或列印前請確認交接內容不含不應分享的個人資料。</p>
+            <p class="mt-3 text-xs text-slate-500">成功分析紀錄保留於目前資料集的瀏覽器工作階段；重新載入網站或更換資料集會清空紀錄。報告僅在本機產生，不會上傳；下載或列印前請確認內容不含不應分享的個人資料。</p>
           </section>
 
           <section id="handoverReportPreview" class="min-h-40 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -1108,6 +1108,7 @@
       lastCoxResult: null,
       lastRocResult: null,
       lastStatisticsReport: null,
+      analysisHistory: [],
       generatedHandoverReport: '',
       missingCleanupBackups: []
     };
@@ -1454,6 +1455,7 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
       state.lastStatisticsReport = null;
       state.lastKmResult = null;
       state.lastCoxResult = null;
+      state.analysisHistory = [];
       state.generatedHandoverReport = '';
       const reportContent = document.getElementById('handoverReportContent');
       if (reportContent) {
@@ -1598,6 +1600,7 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
     }
 
     function renderAll() {
+      markHandoverReportOutdated();
       updateToggleButtons();
       const filtered = getFilteredRows();
       document.getElementById('analysisRowCountBadge').textContent = getAnalysisRows().length.toLocaleString('zh-TW');
@@ -2129,7 +2132,6 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
       const method = document.getElementById('statMethod').value;
       const rows = getAnalysisRows();
       const area = document.getElementById('statsResultArea');
-      state.lastStatisticsReport = null;
       area.innerHTML = `<div class="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">正在瀏覽器內載入統計引擎並計算...</div>`;
 
       try {
@@ -2205,15 +2207,18 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
           renderROCResult(data);
         }
         const selectedMethod = document.querySelector(`[data-stat-method="${method}"]`);
-        state.lastStatisticsReport = {
-          method: selectedMethod?.querySelectorAll('span')[1]?.textContent.trim() || method,
+        const context = getAnalysisRunContext(rows);
+        const title = selectedMethod?.querySelectorAll('span')[1]?.textContent.trim() || method;
+        const entry = {
+          ...context,
+          type: 'statistics',
+          title,
+          settings: `方法：${title}；${getStatRunSettings(method)}`,
           text: area.innerText.trim(),
-          rowCount: rows.length,
-          filterSummary: document.getElementById('useFilteredForAnalysis').checked
-            ? getHandoverFilterLines()
-            : ['統計分析未套用儀表板篩選（使用整份資料集）'],
-          generatedAt: new Date().toLocaleString('zh-TW')
+          charts: captureReportCharts(area)
         };
+        state.lastStatisticsReport = entry;
+        appendAnalysisHistory(entry);
       } catch (err) {
         area.innerHTML = `<div class="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-800">⚠️ ${escapeHtml(err.message)}</div>`;
       }
@@ -2569,6 +2574,18 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
         document.getElementById('sbStatBanner').textContent = res.stat_note || '已產生可投稿級圖表';
         document.getElementById('sbDownloadPngBtn').disabled = false;
         document.getElementById('sbDownloadSvgBtn').disabled = false;
+        const plotNames = { boxplot: '盒鬚圖', scatterplot: '散佈圖', barplot: '長條圖' };
+        const xLabel = getShortLabel(payload.x_col);
+        const yLabel = getShortLabel(payload.y_col);
+        const context = getAnalysisRunContext(payload.rows);
+        appendAnalysisHistory({
+          ...context,
+          type: 'seaborn',
+          title: `${plotNames[payload.plot_type] || payload.plot_type}：${xLabel} × ${yLabel}`,
+          settings: `X：${xLabel}；Y：${yLabel}；分組：${payload.hue_col ? getShortLabel(payload.hue_col) : '無'}；配色：${payload.palette}；統計方式：${payload.errorbar}；尺寸：${payload.width} × ${payload.height} in，${payload.dpi} DPI`,
+          text: res.stat_note || document.getElementById('sbStatBanner').textContent,
+          charts: captureReportCharts(box, { label: 'Seaborn 圖表', dataUrl: `data:image/png;base64,${res.png_base64}` })
+        });
       } catch (err) {
         box.innerHTML = `<p class="text-sm text-rose-700">⚠️ ${escapeHtml(err.message)}</p>`;
       }
@@ -2590,6 +2607,7 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
       const covariates = Array.from(document.querySelectorAll('.cox-cov-cb:checked')).map(el => el.value);
       const palette = document.getElementById('kmPalette').value;
       const font_family = document.getElementById('kmFontFamily').value;
+      const context = getAnalysisRunContext(rows);
 
       // Run KM
       try {
@@ -2628,6 +2646,14 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
               </tr>`).join('')}
             </tbody>
           </table>`;
+        appendAnalysisHistory({
+          ...context,
+          type: 'survival',
+          title: 'Kaplan–Meier 存活分析',
+          settings: `存活時間：${getShortLabel(duration_col)}；事件：${getShortLabel(event_col)}；分組：${group_col ? getShortLabel(group_col) : '整體不分組'}；配色：${palette}；顯示信賴區間：${document.getElementById('kmShowCI').checked ? '是' : '否'}`,
+          text: `${document.getElementById('kmSummarySub').textContent.trim()}\n${document.getElementById('kmStatsTableBox').innerText.trim()}`,
+          charts: captureReportCharts(kmBox, { label: 'Kaplan–Meier 存活曲線', dataUrl: `data:image/png;base64,${km.png_base64}` })
+        });
       } catch (err) {
         kmBox.innerHTML = `<p class="text-sm text-rose-700">⚠️ ${escapeHtml(err.message)}</p>`;
       }
@@ -2666,6 +2692,14 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
               </tr>`).join('')}
             </tbody>
           </table>`;
+        appendAnalysisHistory({
+          ...context,
+          type: 'survival',
+          title: 'Cox 比例風險迴歸',
+          settings: `存活時間：${getShortLabel(duration_col)}；事件：${getShortLabel(event_col)}；協變數：${covariates.map(getShortLabel).join('、')}`,
+          text: `${document.getElementById('coxSummarySub').textContent.trim()}\n${document.getElementById('coxStatsTableBox').innerText.trim()}`,
+          charts: captureReportCharts(coxBox, { label: 'Cox 森林圖', dataUrl: `data:image/png;base64,${cox.png_base64}` })
+        });
       } catch (err) {
         coxBox.innerHTML = `<p class="text-sm text-rose-700">⚠️ ${escapeHtml(err.message)}</p>`;
       }
@@ -2799,6 +2833,65 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
       return lines;
     }
 
+    function getAnalysisRunContext(rows) {
+      return {
+        rowCount: rows.length,
+        filterSummary: document.getElementById('useFilteredForAnalysis').checked
+          ? getHandoverFilterLines()
+          : ['統計分析未套用儀表板篩選（使用整份資料集）'],
+        generatedAt: new Date().toLocaleString('zh-TW')
+      };
+    }
+
+    function captureReportCharts(container, imageFallback = null) {
+      const charts = Array.from(container.querySelectorAll('img, svg, canvas')).map((element, index) => {
+        if (element instanceof HTMLImageElement && element.src) {
+          return { label: element.alt || `圖表 ${index + 1}`, dataUrl: element.src };
+        }
+        if (element instanceof HTMLCanvasElement) {
+          return { label: `圖表 ${index + 1}`, dataUrl: element.toDataURL('image/png') };
+        }
+        if (element instanceof SVGElement) {
+          const svg = new XMLSerializer().serializeToString(element);
+          return { label: element.getAttribute('aria-label') || `圖表 ${index + 1}`, dataUrl: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}` };
+        }
+        return null;
+      }).filter(Boolean);
+      if (!charts.length && imageFallback) charts.push(imageFallback);
+      return charts;
+    }
+
+    function getStatRunSettings(method) {
+      const value = getShortLabel(document.getElementById('statVar1').value);
+      const value2 = getShortLabel(document.getElementById('statVar2').value);
+      const group = getShortLabel(document.getElementById('statGroupVar').value);
+      const methods = {
+        descriptive: `數值欄位：${value}；分組：${document.getElementById('statGroupVar').value ? group : '整體'}`,
+        one_sample: `數值欄位：${value}；比較基準 μ₀：${document.getElementById('statReferenceMean').value}`,
+        paired_t: `配對欄位：${value}、${value2}`,
+        normality: `數值欄位：${value}`,
+        welch_t: `數值欄位：${value}；分組欄位：${group}；比較組別：${document.getElementById('statSubGroup1').value} vs. ${document.getElementById('statSubGroup2').value}`,
+        anova: `數值欄位：${value}；分組欄位：${group}`,
+        chi2: `類別欄位：${group}、${value2}`,
+        pearson: `相關欄位：${value}、${value2}`,
+        roc: `預測分數：${value}；結果欄位：${value2}；陽性類別：${document.getElementById('statPositiveValue').value}`
+      };
+      return methods[method] || '';
+    }
+
+    function markHandoverReportOutdated() {
+      if (!state.generatedHandoverReport) return;
+      state.generatedHandoverReport = '';
+      document.getElementById('printHandoverBtn').disabled = true;
+      document.getElementById('downloadHandoverBtn').disabled = true;
+      document.getElementById('handoverReportContent').innerHTML = '<div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">交接資訊或分析紀錄已更新，請重新產生報告後再列印或下載。</div>';
+    }
+
+    function appendAnalysisHistory(entry) {
+      state.analysisHistory.push(entry);
+      markHandoverReportOutdated();
+    }
+
     function generateHandoverReport() {
       const reportDate = document.getElementById('handoverDate').value || currentLocalDateISO();
       const project = document.getElementById('handoverProject').value.trim() || '資料分析交接報告';
@@ -2814,36 +2907,59 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
         : [];
       const missingCells = filtered.reduce((total, row) => total + state.columns.filter(col => isMissingValue(row[col])).length, 0);
       const filters = getHandoverFilterLines();
-      const stats = state.lastStatisticsReport;
-      const statsText = stats
-        ? `${stats.method}\n分析樣本數：${stats.rowCount}\n分析完成時間：${stats.generatedAt}\n執行時資料範圍：\n${stats.filterSummary.map(x => `- ${x}`).join('\n')}\n\n${stats.text}`
-        : '尚未執行成功的統計檢定。請至「統計檢定」分頁完成分析後重新產生報告。';
-      const survivalParts = [];
-      if (state.lastKmResult) {
-        survivalParts.push([
-          'Kaplan–Meier',
-          document.getElementById('kmSummarySub').textContent.trim(),
-          document.getElementById('kmStatsTableBox').innerText.trim()
-        ].filter(Boolean).join('\n'));
-      }
-      if (state.lastCoxResult) {
-        survivalParts.push([
-          'Cox 比例風險迴歸',
-          document.getElementById('coxSummarySub').textContent.trim(),
-          document.getElementById('coxStatsTableBox').innerText.trim()
-        ].filter(Boolean).join('\n'));
-      }
-      const survivalText = survivalParts.length ? survivalParts.join('\n\n') : '尚未執行存活分析。';
+      const statsRuns = state.analysisHistory.filter(entry => entry.type === 'statistics');
+      const seabornRuns = state.analysisHistory.filter(entry => entry.type === 'seaborn');
+      const survivalRuns = state.analysisHistory.filter(entry => entry.type === 'survival');
       const escapedLines = values => values.map(value => `<li>${escapeHtml(value)}</li>`).join('');
       const escapedNextSteps = nextSteps.length ? escapedLines(nextSteps) : '<li>尚未填寫後續待辦。</li>';
       const escapedSummary = escapeHtml(summary).replace(/\n/g, '<br>');
       const escapedNotes = escapeHtml(notes).replace(/\n/g, '<br>');
-      const escapedStats = escapeHtml(statsText);
       const dataRange = dateValues.length ? `${dateValues[0]} 至 ${dateValues[dateValues.length - 1]}` : '無可用日期欄位／日期資料';
       const analysisScope = document.getElementById('useFilteredForAnalysis').checked
         ? `依目前儀表板篩選，共 ${analysisRows.length.toLocaleString('zh-TW')} 筆`
         : `使用完整資料集，共 ${analysisRows.length.toLocaleString('zh-TW')} 筆`;
       const fieldNames = state.columns.map(getShortLabel);
+      const reportEntryText = entry => [
+        `執行時間：${entry.generatedAt}`,
+        `樣本數：${entry.rowCount}`,
+        '執行時篩選條件：',
+        ...entry.filterSummary.map(value => `- ${value}`),
+        entry.settings || '',
+        entry.text || ''
+      ].filter(Boolean).join('\n');
+      const renderHistorySection = (title, entries) => entries.length
+        ? entries.map((entry, index) => `
+            <section class="handover-report-section rounded-xl border border-slate-200 p-4">
+              <h3 class="text-sm font-bold text-slate-900">${escapeHtml(`${index + 1}. ${entry.title}`)}</h3>
+              <p class="mt-1 text-xs text-slate-500">執行時間：${escapeHtml(entry.generatedAt)}　｜　樣本數：${entry.rowCount}</p>
+              <ul class="mt-2 list-disc pl-5 text-xs text-slate-600">${escapedLines(entry.filterSummary)}</ul>
+              ${entry.settings ? `<p class="mt-2 text-xs text-slate-600">${escapeHtml(entry.settings)}</p>` : ''}
+              <pre class="mt-3 whitespace-pre-wrap break-words rounded-lg bg-slate-50 p-3 font-sans text-xs leading-5">${escapeHtml(entry.text || '此分析沒有額外文字結果。')}</pre>
+              ${entry.charts?.length ? entry.charts.map(chart => `
+                <figure class="mt-3 break-inside-avoid">
+                  <figcaption class="mb-1 text-xs font-semibold text-slate-600">${escapeHtml(chart.label)}</figcaption>
+                  <img src="${escapeHtml(chart.dataUrl)}" alt="${escapeHtml(chart.label)}" class="mx-auto max-h-[560px] max-w-full object-contain" />
+                </figure>`).join('') : ''}
+            </section>`).join('')
+        : `<p class="text-sm text-slate-500">尚無成功的${escapeHtml(title)}紀錄。</p>`;
+      const markdownHistorySection = (title, entries) => entries.length
+        ? entries.map((entry, index) => [
+            `### ${index + 1}. ${entry.title}`,
+            '',
+            `- 執行時間：${entry.generatedAt}`,
+            `- 樣本數：${entry.rowCount}`,
+            '- 執行時篩選條件：',
+            ...entry.filterSummary.map(value => `  - ${value}`),
+            ...(entry.settings ? [`- 設定：${entry.settings}`] : []),
+            '',
+            entry.text || '此分析沒有額外文字結果。',
+            '',
+            ...(entry.charts || []).flatMap(chart => [
+              `![${chart.label}](${chart.dataUrl})`,
+              ''
+            ])
+          ].join('\n')).join('\n')
+        : `尚無成功的${title}紀錄。`;
 
       state.generatedHandoverReport = [
         `# ${project}`,
@@ -2870,11 +2986,14 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
         '## 欄位清單',
         fieldNames.join('、'),
         '',
-        '## 最近一次統計檢定',
-        statsText,
+        `## 統計檢定結果（共 ${statsRuns.length} 項）`,
+        markdownHistorySection('統計檢定', statsRuns),
         '',
-        '## 存活分析結果',
-        survivalText,
+        `## Seaborn 繪圖結果（共 ${seabornRuns.length} 項）`,
+        markdownHistorySection('Seaborn 繪圖', seabornRuns),
+        '',
+        `## 存活分析結果（共 ${survivalRuns.length} 項）`,
+        markdownHistorySection('存活分析', survivalRuns),
         '',
         '## 後續待辦',
         ...(nextSteps.length ? nextSteps.map((x, i) => `${i + 1}. ${x}`) : ['- 尚未填寫後續待辦。']),
@@ -2915,13 +3034,17 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
             <h2 class="mb-1 text-base font-bold text-slate-900">欄位清單</h2>
             <p>${escapeHtml(fieldNames.join('、'))}</p>
           </section>
-          <section class="handover-report-section">
-            <h2 class="mb-1 text-base font-bold text-slate-900">最近一次統計檢定</h2>
-            <pre class="whitespace-pre-wrap break-words rounded-xl bg-slate-50 p-4 font-sans text-xs leading-5">${escapedStats}</pre>
+          <section class="handover-report-section space-y-3">
+            <h2 class="text-base font-bold text-slate-900">統計檢定結果（${statsRuns.length} 項）</h2>
+            ${renderHistorySection('統計檢定', statsRuns)}
           </section>
-          <section class="handover-report-section">
-            <h2 class="mb-1 text-base font-bold text-slate-900">存活分析結果</h2>
-            <pre class="whitespace-pre-wrap break-words rounded-xl bg-slate-50 p-4 font-sans text-xs leading-5">${escapeHtml(survivalText)}</pre>
+          <section class="handover-report-section space-y-3">
+            <h2 class="text-base font-bold text-slate-900">Seaborn 繪圖結果（${seabornRuns.length} 項）</h2>
+            ${renderHistorySection('Seaborn 繪圖', seabornRuns)}
+          </section>
+          <section class="handover-report-section space-y-3">
+            <h2 class="text-base font-bold text-slate-900">存活分析結果（${survivalRuns.length} 項）</h2>
+            ${renderHistorySection('存活分析', survivalRuns)}
           </section>
           <section class="handover-report-section">
             <h2 class="mb-1 text-base font-bold text-slate-900">後續待辦</h2>
@@ -3004,8 +3127,13 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
     document.getElementById('generateHandoverBtn').addEventListener('click', generateHandoverReport);
     document.getElementById('printHandoverBtn').addEventListener('click', printHandoverReport);
     document.getElementById('downloadHandoverBtn').addEventListener('click', downloadHandoverReport);
+    document.querySelectorAll('#handoverForm input, #handoverForm textarea').forEach(field => {
+      field.addEventListener('input', markHandoverReportOutdated);
+      field.addEventListener('change', markHandoverReportOutdated);
+    });
     document.getElementById('closeToastBtn').addEventListener('click', () => document.getElementById('statusToast').classList.add('hidden'));
     document.getElementById('useFilteredForAnalysis').addEventListener('change', () => {
+      markHandoverReportOutdated();
       document.getElementById('analysisRowCountBadge').textContent = getAnalysisRows().length.toLocaleString('zh-TW');
     });
     document.getElementById('restoreDefaultBtn').addEventListener('click', () => {
