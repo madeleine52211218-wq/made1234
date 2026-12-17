@@ -8,6 +8,7 @@ GitHub Pages 上的統計檢定、Seaborn 繪圖、Kaplan-Meier 與 Cox 分析�
 - 資料只在使用者的瀏覽器記憶體中處理，不會傳送到 Python 伺服器。
 - 載入完成後，統計分析方法包含描述統計、單一樣本 t 檢定、兩獨立組與配對樣本比較、多組比較、類別關聯、Pearson／Spearman 相關、常態性檢定及 ROC；Seaborn 圖表、Kaplan-Meier 與 Cox 分析也都在瀏覽器執行。
 - 兩獨立組比較提供 Welch／Student t-test 與 Mann–Whitney U；配對比較提供配對 t-test 與 Wilcoxon 符號等級檢定；多組比較提供單因子／Welch ANOVA、Kruskal–Wallis 與事後比較。
+- 「交接報告」分頁可彙整資料概況、篩選條件、最近一次成功的統計檢定與存活分析結果，並下載 Markdown 或列印／另存 PDF；交接人可補上研究摘要、待辦與注意事項。
 
 網站網址：
 
