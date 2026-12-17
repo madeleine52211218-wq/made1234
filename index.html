@@ -221,10 +221,19 @@
     <!-- =================================================================== -->
     <!-- TAB 1: DASHBOARD                                                    -->
     <!-- =================================================================== -->
-    <div id="tab-dashboard" class="tab-panel space-y-6">
-      <!-- Filter & Field Mapping Bar -->
-      <section class="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm sm:p-5">
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-12 lg:items-end">
+    <div id="tab-dashboard" class="tab-panel space-y-7">
+      <!-- 1. Data Filters -->
+      <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div class="border-b border-slate-100 bg-slate-50/80 px-5 py-4 sm:px-6">
+          <div class="flex items-center gap-3">
+            <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-100 text-sm font-bold text-indigo-700">1</span>
+            <div>
+              <h2 class="text-base font-bold text-slate-900">篩選資料</h2>
+              <p class="mt-0.5 text-xs text-slate-500">依日期或類別縮小目前顯示的資料範圍</p>
+            </div>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 lg:grid-cols-12 lg:items-end lg:px-6">
           <div class="lg:col-span-2">
             <label for="yearFilter" class="mb-1.5 block text-xs font-semibold text-slate-600">年份快速篩選</label>
             <select id="yearFilter" class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none">
@@ -254,52 +263,71 @@
           </div>
         </div>
 
-        <div class="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-4 lg:flex-row lg:items-center lg:justify-between">
-          <div class="flex flex-wrap items-center gap-3">
-            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">分析欄位設定</span>
-            <div class="flex items-center gap-1.5">
-              <label for="dateFieldSelect" class="text-xs text-slate-500">日期:</label>
-              <select id="dateFieldSelect" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700"></select>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <label for="categoryFieldSelect" class="text-xs text-slate-500">類別:</label>
-              <select id="categoryFieldSelect" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700"></select>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <label for="valueFieldSelect" class="text-xs text-slate-500">指標數值:</label>
-              <select id="valueFieldSelect" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700"></select>
+      </section>
+
+      <!-- 2. Chart Configuration -->
+      <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div class="border-b border-slate-100 bg-slate-50/80 px-5 py-4 sm:px-6">
+          <div class="flex items-center gap-3">
+            <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-cyan-100 text-sm font-bold text-cyan-700">2</span>
+            <div>
+              <h2 class="text-base font-bold text-slate-900">圖表資料設定</h2>
+              <p class="mt-0.5 text-xs text-slate-500">選擇時間、分類與數值欄位，再設定圖表的統計方式</p>
             </div>
           </div>
-
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="text-xs text-slate-500">圖表聚合：</span>
-            <div class="inline-flex rounded-lg bg-slate-100 p-0.5 text-xs font-medium">
-              <button type="button" data-agg="avg" class="agg-btn rounded-md px-2.5 py-1 transition">平均值</button>
-              <button type="button" data-agg="sum" class="agg-btn rounded-md px-2.5 py-1 transition">總計</button>
-              <button type="button" data-agg="count" class="agg-btn rounded-md px-2.5 py-1 transition">筆數</button>
+        </div>
+        <div class="grid grid-cols-1 gap-5 p-5 lg:grid-cols-3 lg:px-6">
+          <div>
+            <label for="dateFieldSelect" class="mb-1.5 block text-xs font-semibold text-slate-600">時間欄位</label>
+            <select id="dateFieldSelect" class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm font-medium text-slate-700"></select>
+          </div>
+          <div>
+            <label for="categoryFieldSelect" class="mb-1.5 block text-xs font-semibold text-slate-600">分類欄位</label>
+            <select id="categoryFieldSelect" class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm font-medium text-slate-700"></select>
+          </div>
+          <div>
+            <label for="valueFieldSelect" class="mb-1.5 block text-xs font-semibold text-slate-600">數值欄位</label>
+            <select id="valueFieldSelect" class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm font-medium text-slate-700"></select>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 rounded-xl bg-slate-50 p-3 lg:col-span-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-semibold text-slate-600">圖表統計</span>
+              <div class="inline-flex rounded-lg bg-white p-0.5 text-xs font-medium ring-1 ring-slate-200">
+                <button type="button" data-agg="avg" class="agg-btn rounded-md px-3 py-1.5 transition">平均值</button>
+                <button type="button" data-agg="sum" class="agg-btn rounded-md px-3 py-1.5 transition">總計</button>
+                <button type="button" data-agg="count" class="agg-btn rounded-md px-3 py-1.5 transition">筆數</button>
+              </div>
             </div>
-            <span class="ml-1 text-xs text-slate-500">趨勢粒度：</span>
-            <div class="inline-flex rounded-lg bg-slate-100 p-0.5 text-xs font-medium">
-              <button type="button" data-gran="year" class="gran-btn rounded-md px-2.5 py-1 transition">依年</button>
-              <button type="button" data-gran="month" class="gran-btn rounded-md px-2.5 py-1 transition">依月</button>
+            <span class="hidden h-6 w-px bg-slate-200 sm:block"></span>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-semibold text-slate-600">趨勢粒度</span>
+              <div class="inline-flex rounded-lg bg-white p-0.5 text-xs font-medium ring-1 ring-slate-200">
+                <button type="button" data-gran="year" class="gran-btn rounded-md px-3 py-1.5 transition">依年</button>
+                <button type="button" data-gran="month" class="gran-btn rounded-md px-3 py-1.5 transition">依月</button>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- Dashboard Chart Adjustment Panel -->
-      <section class="rounded-2xl border border-indigo-100 bg-white p-4 shadow-sm">
-        <div class="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <div class="flex items-center gap-2">
-              <h2 class="text-base font-bold text-slate-900">圖形調整（儀表板）</h2>
-              <span class="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">即時套用</span>
+      <!-- Advanced chart appearance settings -->
+      <details class="group overflow-hidden rounded-2xl border border-indigo-100 bg-white shadow-sm">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 transition hover:bg-indigo-50/50 [&::-webkit-details-marker]:hidden sm:px-6">
+          <div class="flex items-center gap-3">
+            <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">✦</span>
+            <div>
+              <h2 class="text-sm font-bold text-slate-800">進階圖形外觀</h2>
+              <p class="mt-0.5 text-xs text-slate-500">調整顏色、字級、圖例與格線；變更會即時套用</p>
             </div>
-            <p class="mt-0.5 text-xs text-slate-500">可分別調整折線圖、長條圖與圓餅圖；調整結果會立即顯示。</p>
           </div>
-          <button id="resetDashboardChartStyleBtn" type="button" class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">恢復預設樣式</button>
-        </div>
-        <div class="mt-3 grid grid-cols-2 gap-2.5 text-xs md:grid-cols-4 lg:grid-cols-8">
+          <span class="text-xs font-semibold text-indigo-600 group-open:hidden">展開設定＋</span>
+          <span class="hidden text-xs font-semibold text-indigo-600 group-open:inline">收合設定−</span>
+        </summary>
+        <div class="border-t border-slate-100 p-5 sm:px-6">
+          <div class="mb-4 flex justify-end">
+            <button id="resetDashboardChartStyleBtn" type="button" class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">恢復預設樣式</button>
+          </div>
+        <div class="grid grid-cols-2 gap-3 text-xs md:grid-cols-4 lg:grid-cols-8">
           <div>
             <label for="dashChartTarget" class="mb-1 block font-semibold text-slate-600">圖形</label>
             <select id="dashChartTarget" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5">
@@ -336,21 +364,31 @@
             <label class="inline-flex items-center gap-1.5"><input id="dashChartBeginZero" type="checkbox" checked class="rounded text-indigo-600" /> 從零開始</label>
           </div>
         </div>
-      </section>
-
-      <!-- Missing Value Cleanup -->
-      <section class="rounded-2xl border border-rose-100 bg-white p-4 shadow-sm">
-        <div class="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <div class="flex items-center gap-2">
-              <h2 class="text-base font-bold text-slate-900">刪除缺失值資料列</h2>
-              <span id="missingDataCountBadge" class="rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700">檢查中</span>
-            </div>
-            <p class="mt-0.5 text-xs text-slate-500">依選取欄位刪除含空白、NA、N/A、null、-、缺失或未知的資料列；「無」視為有效值。若條件會刪光資料，按鈕將停用。</p>
-          </div>
-          <button id="undoMissingCleanupBtn" type="button" disabled class="hidden rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40">復原刪除</button>
         </div>
-        <div class="mt-3 grid grid-cols-1 gap-2.5 text-xs md:grid-cols-3 lg:grid-cols-5">
+      </details>
+
+      <!-- Data quality controls -->
+      <details class="group overflow-hidden rounded-2xl border border-rose-100 bg-white shadow-sm">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 transition hover:bg-rose-50/40 [&::-webkit-details-marker]:hidden sm:px-6">
+          <div class="flex items-center gap-3">
+            <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-rose-50 text-rose-600">✓</span>
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-sm font-bold text-slate-800">缺失值清理</h2>
+                <span id="missingDataCountBadge" class="rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700">檢查中</span>
+              </div>
+              <p class="mt-0.5 text-xs text-slate-500">檢視並移除選取欄位中含缺失值的資料列</p>
+            </div>
+          </div>
+          <span class="text-xs font-semibold text-rose-600 group-open:hidden">展開清理工具＋</span>
+          <span class="hidden text-xs font-semibold text-rose-600 group-open:inline">收合工具−</span>
+        </summary>
+        <div class="border-t border-slate-100 p-5 sm:px-6">
+          <div class="mb-3 flex justify-between gap-3">
+            <p class="rounded-xl bg-rose-50/70 px-3 py-2 text-xs leading-5 text-rose-800">依選取欄位刪除含空白、NA、N/A、null、-、缺失或未知的資料列；「無」視為有效值。若條件會刪光資料，按鈕將停用。</p>
+            <button id="undoMissingCleanupBtn" type="button" disabled class="hidden shrink-0 self-start rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40">復原刪除</button>
+          </div>
+        <div class="grid grid-cols-1 gap-3 text-xs md:grid-cols-2 lg:grid-cols-5">
           <div>
             <label for="missingColumnSelect" class="mb-1 block font-semibold text-slate-600">選取欄位</label>
             <select id="missingColumnSelect" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5">
@@ -372,10 +410,19 @@
             <button id="deleteMissingRowsBtn" type="button" class="w-full rounded-lg bg-rose-600 px-3 py-2 font-semibold text-white shadow-sm hover:bg-rose-700">刪除符合的資料列</button>
           </div>
         </div>
-      </section>
+        </div>
+      </details>
 
-      <!-- Top 4 KPI Cards -->
-      <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <!-- 3. Summary metrics -->
+      <section>
+        <div class="mb-3 flex items-center gap-3">
+          <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-100 text-sm font-bold text-emerald-700">3</span>
+          <div>
+            <h2 class="text-base font-bold text-slate-900">資料摘要</h2>
+            <p class="mt-0.5 text-xs text-slate-500">目前篩選資料的核心指標</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <article class="kpi-card rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
           <div class="flex items-center justify-between">
             <span class="text-sm font-medium text-slate-500">總筆數</span>
@@ -420,11 +467,19 @@
           </div>
           <p id="kpiMaxSub" class="mt-1.5 truncate text-xs text-slate-500">-</p>
         </article>
+        </div>
       </section>
 
-      <!-- 3 Interactive Charts -->
-      <section class="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm lg:col-span-12">
+      <!-- 4. Charts -->
+      <section class="space-y-4">
+        <div class="flex items-center gap-3">
+          <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-violet-100 text-sm font-bold text-violet-700">4</span>
+          <div>
+            <h2 class="text-base font-bold text-slate-900">資料圖表</h2>
+            <p class="mt-0.5 text-xs text-slate-500">趨勢、類別比較與資料佔比</p>
+          </div>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div class="mb-4 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
             <div>
               <h2 class="text-base font-bold text-slate-900">時間趨勢折線圖</h2>
@@ -435,7 +490,9 @@
           <div class="chart-container"><canvas id="trendLineChart"></canvas></div>
         </div>
 
-        <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm lg:col-span-7">
+        </div>
+        <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div class="mb-4 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
             <div>
               <h2 class="text-base font-bold text-slate-900">各類別比較長條圖</h2>
@@ -446,7 +503,7 @@
           <div class="chart-container"><canvas id="categoryBarChart"></canvas></div>
         </div>
 
-        <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm lg:col-span-5">
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div class="mb-4 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
             <div>
               <h2 class="text-base font-bold text-slate-900">類別佔比圓餅圖</h2>
@@ -459,14 +516,20 @@
           </div>
           <div class="chart-container"><canvas id="categoryPieChart"></canvas></div>
         </div>
+        </div>
       </section>
 
-      <!-- Data Detail Table -->
-      <section class="rounded-2xl border border-slate-200/90 bg-white shadow-sm">
+      <!-- 5. Data table -->
+      <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div class="flex flex-col justify-between gap-3 border-b border-slate-100 p-5 sm:flex-row sm:items-center">
           <div>
-            <h2 class="text-base font-bold text-slate-900">篩選明細資料表</h2>
-            <p id="tableSummary" class="text-xs text-slate-500">-</p>
+            <div class="flex items-center gap-3">
+              <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-100 text-sm font-bold text-amber-700">5</span>
+              <div>
+                <h2 class="text-base font-bold text-slate-900">資料明細</h2>
+                <p id="tableSummary" class="text-xs text-slate-500">-</p>
+              </div>
+            </div>
           </div>
           <div class="flex flex-wrap items-center gap-2.5">
             <input id="tableSearch" type="text" placeholder="搜尋關鍵字或樣本編號..." class="w-56 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none" />
