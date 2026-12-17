@@ -1001,6 +1001,14 @@
                 <label for="handoverSummary" class="mb-1.5 block text-xs font-semibold text-slate-600">研究目的／目前摘要</label>
                 <textarea id="handoverSummary" rows="3" placeholder="說明研究問題、目前進度與主要觀察。" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm"></textarea>
               </div>
+              <div class="md:col-span-2">
+                <div class="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                  <label for="handoverNarrative" class="block text-xs font-semibold text-slate-600">網站自動生成的分析敘述（可修改）</label>
+                  <button id="regenerateHandoverNarrativeBtn" type="button" class="rounded-lg border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-800 hover:bg-sky-100">依分析結果重新生成</button>
+                </div>
+                <textarea id="handoverNarrative" rows="8" placeholder="執行統計、繪圖或存活分析後，網站會自動整理結果敘述；你可以直接修改內容。" class="w-full rounded-xl border border-sky-200 bg-sky-50/40 px-3 py-2 text-sm leading-6"></textarea>
+                <p class="mt-1 text-xs text-slate-500">敘述依檢定結果與圖表設定以本機規則產生，不會呼叫外部 AI；生成後可自由修改，修改內容會帶入預覽及匯出報告。</p>
+              </div>
               <div>
                 <label for="handoverNextSteps" class="mb-1.5 block text-xs font-semibold text-slate-600">後續待辦</label>
                 <textarea id="handoverNextSteps" rows="4" placeholder="每行一項，例如：確認缺失值處理方式。" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm"></textarea>
@@ -1109,6 +1117,7 @@
       lastRocResult: null,
       lastStatisticsReport: null,
       analysisHistory: [],
+      autoHandoverNarrative: '',
       generatedHandoverReport: '',
       missingCleanupBackups: []
     };
@@ -1456,9 +1465,11 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
       state.lastKmResult = null;
       state.lastCoxResult = null;
       state.analysisHistory = [];
+      state.autoHandoverNarrative = '';
       state.generatedHandoverReport = '';
       const reportContent = document.getElementById('handoverReportContent');
       if (reportContent) {
+        document.getElementById('handoverNarrative').value = '';
         reportContent.innerHTML = '<div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-500">資料集已更新；請重新產生交接報告。</div>';
         document.getElementById('printHandoverBtn').disabled = true;
         document.getElementById('downloadHandoverBtn').disabled = true;
@@ -2132,79 +2143,80 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
       const method = document.getElementById('statMethod').value;
       const rows = getAnalysisRows();
       const area = document.getElementById('statsResultArea');
+      let resultData = null;
       area.innerHTML = `<div class="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">正在瀏覽器內載入統計引擎並計算...</div>`;
 
       try {
         if (method === 'descriptive') {
-          const data = await callApi('/api/stats/descriptive', {
+          resultData = await callApi('/api/stats/descriptive', {
             rows,
             value_col: document.getElementById('statVar1').value,
             group_col: document.getElementById('statGroupVar').value || null
           });
-          renderDescriptiveResult(data);
+          renderDescriptiveResult(resultData);
         } else if (method === 'one_sample') {
           const referenceValue = document.getElementById('statReferenceMean').value.trim();
           if (!referenceValue || !Number.isFinite(Number(referenceValue))) throw new Error('請輸入有效的比較基準平均數。');
-          const data = await callApi('/api/stats/compare', {
+          resultData = await callApi('/api/stats/compare', {
             rows, test_type: 'one_sample',
             value_col: document.getElementById('statVar1').value,
             popmean: Number(referenceValue)
           });
-          renderOneSampleResult(data);
+          renderOneSampleResult(resultData);
         } else if (method === 'paired_t') {
           const valueCol = document.getElementById('statVar1').value;
           const value2Col = document.getElementById('statVar2').value;
           if (valueCol === value2Col) throw new Error('配對檢定請選擇兩個不同的數值欄位。');
-          const data = await callApi('/api/stats/compare', {
+          resultData = await callApi('/api/stats/compare', {
             rows, test_type: 'paired_t', value_col: valueCol, value2_col: value2Col
           });
-          renderPairedResult(data);
+          renderPairedResult(resultData);
         } else if (method === 'normality') {
-          const data = await callApi('/api/stats/compare', {
+          resultData = await callApi('/api/stats/compare', {
             rows, test_type: 'normality', value_col: document.getElementById('statVar1').value
           });
-          renderNormalityResult(data);
+          renderNormalityResult(resultData);
         } else if (method === 'welch_t') {
           const g1 = document.getElementById('statSubGroup1').value;
           const g2 = document.getElementById('statSubGroup2').value;
           if (g1 === g2) throw new Error('請選擇兩個不同的組別進行比較。');
-          const data = await callApi('/api/stats/compare', {
+          resultData = await callApi('/api/stats/compare', {
             rows, test_type: 'welch_t',
             value_col: document.getElementById('statVar1').value,
             group_col: document.getElementById('statGroupVar').value,
             selected_groups: [g1, g2]
           });
-          renderTwoGroupResult(data);
+          renderTwoGroupResult(resultData);
         } else if (method === 'anova') {
-          const data = await callApi('/api/stats/compare', {
+          resultData = await callApi('/api/stats/compare', {
             rows, test_type: 'anova',
             value_col: document.getElementById('statVar1').value,
             group_col: document.getElementById('statGroupVar').value
           });
-          renderAnovaResult(data);
+          renderAnovaResult(resultData);
         } else if (method === 'chi2') {
-          const data = await callApi('/api/stats/compare', {
+          resultData = await callApi('/api/stats/compare', {
             rows, test_type: 'chi2',
             group_col: document.getElementById('statGroupVar').value,
             value2_col: document.getElementById('statVar2').value
           });
-          renderChi2Result(data);
+          renderChi2Result(resultData);
         } else if (method === 'pearson') {
-          const data = await callApi('/api/stats/compare', {
+          resultData = await callApi('/api/stats/compare', {
             rows, test_type: 'pearson',
             value_col: document.getElementById('statVar1').value,
             value2_col: document.getElementById('statVar2').value
           });
-          renderCorrelationResult(data);
+          renderCorrelationResult(resultData);
         } else if (method === 'roc') {
-          const data = await callApi('/api/stats/roc', {
+          resultData = await callApi('/api/stats/roc', {
             rows,
             score_col: document.getElementById('statVar1').value,
             outcome_col: document.getElementById('statVar2').value,
             positive_value: document.getElementById('statPositiveValue').value
           });
-          state.lastRocResult = data;
-          renderROCResult(data);
+          state.lastRocResult = resultData;
+          renderROCResult(resultData);
         }
         const selectedMethod = document.querySelector(`[data-stat-method="${method}"]`);
         const context = getAnalysisRunContext(rows);
@@ -2213,6 +2225,7 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
           ...context,
           type: 'statistics',
           title,
+          narrative: generateStatisticsNarrative(method, title, resultData),
           settings: `方法：${title}；${getStatRunSettings(method)}`,
           text: area.innerText.trim(),
           charts: captureReportCharts(area)
@@ -2582,6 +2595,7 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
           ...context,
           type: 'seaborn',
           title: `${plotNames[payload.plot_type] || payload.plot_type}：${xLabel} × ${yLabel}`,
+          narrative: `已為「${xLabel}」${payload.y_col ? `與「${yLabel}」` : ''}產生${plotNames[payload.plot_type] || payload.plot_type}，使用 ${payload.rows.length} 筆分析資料。${res.stat_note || '此圖用於資料呈現與探索；圖形本身不等同於統計假設檢定。'}`,
           settings: `X：${xLabel}；Y：${yLabel}；分組：${payload.hue_col ? getShortLabel(payload.hue_col) : '無'}；配色：${payload.palette}；統計方式：${payload.errorbar}；尺寸：${payload.width} × ${payload.height} in，${payload.dpi} DPI`,
           text: res.stat_note || document.getElementById('sbStatBanner').textContent,
           charts: captureReportCharts(box, { label: 'Seaborn 圖表', dataUrl: `data:image/png;base64,${res.png_base64}` })
@@ -2650,6 +2664,7 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
           ...context,
           type: 'survival',
           title: 'Kaplan–Meier 存活分析',
+          narrative: generateSurvivalNarrative('km', km),
           settings: `存活時間：${getShortLabel(duration_col)}；事件：${getShortLabel(event_col)}；分組：${group_col ? getShortLabel(group_col) : '整體不分組'}；配色：${palette}；顯示信賴區間：${document.getElementById('kmShowCI').checked ? '是' : '否'}`,
           text: `${document.getElementById('kmSummarySub').textContent.trim()}\n${document.getElementById('kmStatsTableBox').innerText.trim()}`,
           charts: captureReportCharts(kmBox, { label: 'Kaplan–Meier 存活曲線', dataUrl: `data:image/png;base64,${km.png_base64}` })
@@ -2696,6 +2711,7 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
           ...context,
           type: 'survival',
           title: 'Cox 比例風險迴歸',
+          narrative: generateSurvivalNarrative('cox', cox),
           settings: `存活時間：${getShortLabel(duration_col)}；事件：${getShortLabel(event_col)}；協變數：${covariates.map(getShortLabel).join('、')}`,
           text: `${document.getElementById('coxSummarySub').textContent.trim()}\n${document.getElementById('coxStatsTableBox').innerText.trim()}`,
           charts: captureReportCharts(coxBox, { label: 'Cox 森林圖', dataUrl: `data:image/png;base64,${cox.png_base64}` })
@@ -2879,6 +2895,98 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
       return methods[method] || '';
     }
 
+    function statisticalConclusion(p) {
+      if (p === null || p === undefined || !Number.isFinite(Number(p))) return '未取得可判讀的 p 值。';
+      return Number(p) < 0.05
+        ? `達統計顯著（p = ${fmtP(Number(p))}；α = 0.05）`
+        : `未達統計顯著（p = ${fmtP(Number(p))}；α = 0.05），目前資料不足以拒絕虛無假設`;
+    }
+
+    function generateStatisticsNarrative(method, title, result) {
+      if (!result) return `${title}已完成，但未取得可整理的結果資料。`;
+      const label = getShortLabel;
+      if (method === 'descriptive') {
+        return `針對「${label(result.value_col)}」完成描述統計${result.group_col ? `，並依「${label(result.group_col)}」分組` : ''}。${result.rows.map(row => `${row.group}（n = ${row.n}）：平均數 ${formatNumber(row.mean, 2)}、標準差 ${formatNumber(row.sd, 2)}、中位數 ${formatNumber(row.median, 2)}。`).join(' ')}`;
+      }
+      if (method === 'one_sample') {
+        return `以單一樣本 t 檢定比較「${label(result.value_col)}」與基準值 ${formatNumber(result.popmean, 2)}（n = ${result.n}）；樣本平均數為 ${formatNumber(result.mean, 2)}（SD = ${formatNumber(result.sd, 2)}），${statisticalConclusion(result.p)}。`;
+      }
+      if (method === 'paired_t') {
+        return `以 ${label(result.var1)} − ${label(result.var2)} 的配對差值進行分析（n = ${result.n} 對；平均差 ${formatNumber(result.mean_diff, 2)}）。配對 t 檢定${statisticalConclusion(result.paired_t?.p)}；Wilcoxon 符號等級檢定${statisticalConclusion(result.wilcoxon?.p)}。`;
+      }
+      if (method === 'normality') {
+        const tests = [
+          result.shapiro && `Shapiro–Wilk ${statisticalConclusion(result.shapiro.p)}`,
+          result.normaltest && `D’Agostino–Pearson ${statisticalConclusion(result.normaltest.p)}`
+        ].filter(Boolean);
+        return `針對「${label(result.value_col)}」（n = ${result.n}）進行常態性檢定。${tests.length ? `${tests.join('；')}。` : '樣本條件不足，未執行可用的常態性檢定。'} 即使檢定未達顯著，也不代表已證明資料符合常態分布。`;
+      }
+      if (method === 'welch_t') {
+        const [first, second] = result.groups || [];
+        return `比較「${first?.name ?? '組別 1'}」（n = ${first?.n ?? '-'}，平均數 ${formatNumber(first?.mean, 2)}）與「${second?.name ?? '組別 2'}」（n = ${second?.n ?? '-'}，平均數 ${formatNumber(second?.mean, 2)}）。Welch t 檢定${statisticalConclusion(result.welch_t?.p)}；Mann–Whitney U 檢定${statisticalConclusion(result.mann_whitney?.p)}。`;
+      }
+      if (method === 'anova') {
+        const comparisons = [
+          `單因子 ANOVA ${statisticalConclusion(result.anova?.p)}`,
+          result.welch_anova && `Welch ANOVA ${statisticalConclusion(result.welch_anova.p)}`,
+          `Kruskal–Wallis ${statisticalConclusion(result.kruskal?.p)}`
+        ].filter(Boolean);
+        const posthoc = (result.tukey_hsd || []).filter(row => row.reject).map(row => `${row.group1} 與 ${row.group2}（Tukey 校正 p = ${fmtP(row.p_adj)}）`);
+        const posthocSummary = posthoc.length
+          ? `Tukey 事後比較達顯著的組別：${posthoc.join('、')}。`
+          : result.tukey_hsd?.length
+            ? 'Tukey 事後比較未發現達顯著的組別差異。'
+            : '未取得可用的 Tukey 事後比較結果。';
+        const mwSignificant = (result.mw_posthoc || []).filter(row => row.p_bonf < 0.05).map(row => `${row.group1} 與 ${row.group2}（Bonferroni 校正 p = ${fmtP(row.p_bonf)}）`);
+        return `比較 ${result.groups?.length || 0} 個組別的數值分布。${comparisons.join('；')}。${posthocSummary}${mwSignificant.length ? ` Kruskal–Wallis 事後比較達顯著的組別：${mwSignificant.join('、')}。` : ''} 整體檢定結果不代表所有組別彼此不同。`;
+      }
+      if (method === 'chi2') {
+        return `檢驗「${label(result.var1)}」與「${label(result.var2)}」的類別關聯（n = ${result.n}，χ²(${result.df}) = ${formatNumber(result.chi2, 2)}；Cramér’s V = ${formatNumber(result.cramers_v, 2)}）。${statisticalConclusion(result.p)}。${result.low_expected_cells ? `另有 ${result.low_expected_cells}/${result.total_cells} 個期望次數小於 5，解讀時需留意卡方近似條件。` : ''}`;
+      }
+      if (method === 'pearson') {
+        const pearson = result.pearson;
+        const spearman = result.spearman;
+        return `分析「${label(result.var1)}」與「${label(result.var2)}」的相關（n = ${result.n}）。Pearson r = ${formatNumber(pearson?.r, 3)}，${statisticalConclusion(pearson?.p)}；Spearman ρ = ${formatNumber(spearman?.rho, 3)}，${statisticalConclusion(spearman?.p)}。相關結果不代表因果關係。`;
+      }
+      if (method === 'roc') {
+        return `以「${label(result.score_col)}」辨識「${label(result.outcome_col)}」中的陽性類別「${result.positive_value}」（n = ${result.n_total}；陽性 ${result.n_positive}、陰性 ${result.n_negative}）。AUC = ${formatNumber(result.auc, 3)}（95% CI ${formatNumber(result.auc_ci95_low, 3)}–${formatNumber(result.auc_ci95_high, 3)}）；Youden 指數對應閾值 ${formatNumber(result.best?.threshold, 3)}，敏感度 ${formatNumber(result.best?.sensitivity, 3)}、特異度 ${formatNumber(result.best?.specificity, 3)}。`;
+      }
+      return `${title}已完成。`;
+    }
+
+    function generateSurvivalNarrative(type, result) {
+      if (type === 'km') {
+        const groupSummary = (result.group_stats || []).map(group =>
+          `${group.group}（n = ${group.n}，事件 ${group.events}，中位存活時間 ${group.median_survival === null ? '未達' : formatNumber(group.median_survival, 2)}）`
+        ).join('；');
+        const logrank = result.logrank
+          ? `Log-rank 檢定${statisticalConclusion(result.logrank.p)}（χ² = ${formatNumber(result.logrank.chi2, 2)}）。`
+          : '未執行組間 Log-rank 檢定。';
+        const pairwise = (result.pairwise_logrank || []).filter(row => row.p < 0.05).map(row => `${row.group1} 與 ${row.group2}（p = ${fmtP(row.p)}）`);
+        return `Kaplan–Meier 分析納入 ${result.n_total} 筆資料、${result.events_total} 個事件。${groupSummary ? `各組摘要：${groupSummary}。` : ''}${logrank}${pairwise.length ? ` 成對 Log-rank 檢定達顯著：${pairwise.join('、')}。` : ''}`;
+      }
+      const summary = result.model_summary;
+      const significant = (result.coefficients || []).filter(row => row.p < 0.05);
+      const effects = significant.length
+        ? significant.map(row => `${row.covariate}（HR = ${formatNumber(row.hr, 2)}，95% CI ${formatNumber(row.ci95_low, 2)}–${formatNumber(row.ci95_high, 2)}，p = ${fmtP(row.p)}）`).join('；')
+        : '沒有協變數達到名目 p < 0.05';
+      return `Cox 比例風險模型納入 ${summary.n_obs} 筆資料、${summary.n_events} 個事件；整體似然比檢定${statisticalConclusion(summary.llr_p)}，C-index = ${formatNumber(summary.concordance_index, 3)}。名目顯著的協變數：${effects}。風險比描述模型中的關聯，不應直接解讀為因果效果；比例風險假設仍需另行檢查。`;
+    }
+
+    function refreshAutoHandoverNarrative(force = false) {
+      const field = document.getElementById('handoverNarrative');
+      const nextNarrative = state.analysisHistory
+        .map(entry => entry.narrative)
+        .filter(Boolean)
+        .map((text, index) => `${index + 1}. ${text}`)
+        .join('\n\n');
+      if (force || !field.value.trim() || field.value === state.autoHandoverNarrative) {
+        field.value = nextNarrative || '目前尚無成功的分析結果可供自動整理。';
+      }
+      state.autoHandoverNarrative = nextNarrative || '目前尚無成功的分析結果可供自動整理。';
+      markHandoverReportOutdated();
+    }
+
     function markHandoverReportOutdated() {
       if (!state.generatedHandoverReport) return;
       state.generatedHandoverReport = '';
@@ -2889,6 +2997,7 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
 
     function appendAnalysisHistory(entry) {
       state.analysisHistory.push(entry);
+      refreshAutoHandoverNarrative();
       markHandoverReportOutdated();
     }
 
@@ -2898,6 +3007,7 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
       const from = document.getElementById('handoverFrom').value.trim() || '未填寫';
       const to = document.getElementById('handoverTo').value.trim() || '未指定';
       const summary = document.getElementById('handoverSummary').value.trim() || '尚未填寫研究目的或目前摘要。';
+      const narrative = document.getElementById('handoverNarrative').value.trim() || '目前尚無成功的分析結果可供自動整理。';
       const nextSteps = document.getElementById('handoverNextSteps').value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
       const notes = document.getElementById('handoverNotes').value.trim() || '尚未填寫其他限制或注意事項。';
       const filtered = getFilteredRows();
@@ -2913,6 +3023,7 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
       const escapedLines = values => values.map(value => `<li>${escapeHtml(value)}</li>`).join('');
       const escapedNextSteps = nextSteps.length ? escapedLines(nextSteps) : '<li>尚未填寫後續待辦。</li>';
       const escapedSummary = escapeHtml(summary).replace(/\n/g, '<br>');
+      const escapedNarrative = escapeHtml(narrative).replace(/\n/g, '<br>');
       const escapedNotes = escapeHtml(notes).replace(/\n/g, '<br>');
       const dataRange = dateValues.length ? `${dateValues[0]} 至 ${dateValues[dateValues.length - 1]}` : '無可用日期欄位／日期資料';
       const analysisScope = document.getElementById('useFilteredForAnalysis').checked
@@ -2971,6 +3082,9 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
         '## 研究目的／目前摘要',
         summary,
         '',
+        '## 網站自動生成的分析敘述',
+        narrative,
+        '',
         '## 資料概況',
         `- 資料集：${state.meta.name || '未命名資料集'}`,
         `- 資料來源：${state.meta.sourceDesc || '未提供來源描述'}`,
@@ -3014,6 +3128,10 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
           <section class="handover-report-section">
             <h2 class="mb-1 text-base font-bold text-slate-900">研究目的／目前摘要</h2>
             <p class="whitespace-pre-wrap">${escapedSummary}</p>
+          </section>
+          <section class="handover-report-section rounded-xl border border-sky-100 bg-sky-50/40 p-4">
+            <h2 class="mb-1 text-base font-bold text-slate-900">網站自動生成的分析敘述</h2>
+            <p class="whitespace-pre-wrap">${escapedNarrative}</p>
           </section>
           <section class="handover-report-section rounded-xl bg-slate-50 p-4">
             <h2 class="mb-2 text-base font-bold text-slate-900">資料概況</h2>
@@ -3125,6 +3243,10 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
     document.getElementById('csvFileInput').addEventListener('change', (e) => { if (e.target.files[0]) handleCSVFile(e.target.files[0]); e.target.value = ''; });
     document.getElementById('exportFilteredBtn').addEventListener('click', exportFilteredCSV);
     document.getElementById('generateHandoverBtn').addEventListener('click', generateHandoverReport);
+    document.getElementById('regenerateHandoverNarrativeBtn').addEventListener('click', () => {
+      refreshAutoHandoverNarrative(true);
+      showToast('已依目前成功的分析結果重新生成敘述。', 'success');
+    });
     document.getElementById('printHandoverBtn').addEventListener('click', printHandoverReport);
     document.getElementById('downloadHandoverBtn').addEventListener('click', downloadHandoverReport);
     document.querySelectorAll('#handoverForm input, #handoverForm textarea').forEach(field => {
