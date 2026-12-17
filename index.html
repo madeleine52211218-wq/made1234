@@ -3009,7 +3009,7 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
       const summary = document.getElementById('handoverSummary').value.trim() || '尚未填寫研究目的或目前摘要。';
       const narrative = document.getElementById('handoverNarrative').value.trim() || '目前尚無成功的分析結果可供自動整理。';
       const nextSteps = document.getElementById('handoverNextSteps').value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
-      const notes = document.getElementById('handoverNotes').value.trim() || '尚未填寫其他限制或注意事項。';
+      const notes = document.getElementById('handoverNotes').value.trim();
       const filtered = getFilteredRows();
       const analysisRows = getAnalysisRows();
       const dateValues = state.dateField
@@ -3021,7 +3021,6 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
       const seabornRuns = state.analysisHistory.filter(entry => entry.type === 'seaborn');
       const survivalRuns = state.analysisHistory.filter(entry => entry.type === 'survival');
       const escapedLines = values => values.map(value => `<li>${escapeHtml(value)}</li>`).join('');
-      const escapedNextSteps = nextSteps.length ? escapedLines(nextSteps) : '<li>尚未填寫後續待辦。</li>';
       const escapedSummary = escapeHtml(summary).replace(/\n/g, '<br>');
       const escapedNarrative = escapeHtml(narrative).replace(/\n/g, '<br>');
       const escapedNotes = escapeHtml(notes).replace(/\n/g, '<br>');
@@ -3109,12 +3108,16 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
         `## 存活分析結果（共 ${survivalRuns.length} 項）`,
         markdownHistorySection('存活分析', survivalRuns),
         '',
-        '## 後續待辦',
-        ...(nextSteps.length ? nextSteps.map((x, i) => `${i + 1}. ${x}`) : ['- 尚未填寫後續待辦。']),
-        '',
-        '## 限制、注意事項與檔案位置',
-        notes,
-        '',
+        ...(nextSteps.length ? [
+          '## 後續待辦',
+          ...nextSteps.map((x, i) => `${i + 1}. ${x}`),
+          ''
+        ] : []),
+        ...(notes ? [
+          '## 限制、注意事項與檔案位置',
+          notes,
+          ''
+        ] : []),
         '> 本報告由網站依目前瀏覽器資料與使用者輸入產生；分析結果仍須由研究團隊確認，不應單獨作為臨床決策依據。'
       ].join('\n');
 
@@ -3164,14 +3167,16 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
             <h2 class="text-base font-bold text-slate-900">存活分析結果（${survivalRuns.length} 項）</h2>
             ${renderHistorySection('存活分析', survivalRuns)}
           </section>
-          <section class="handover-report-section">
-            <h2 class="mb-1 text-base font-bold text-slate-900">後續待辦</h2>
-            <ol class="list-decimal space-y-1 pl-5">${escapedNextSteps}</ol>
-          </section>
-          <section class="handover-report-section">
-            <h2 class="mb-1 text-base font-bold text-slate-900">限制、注意事項與檔案位置</h2>
-            <p class="whitespace-pre-wrap">${escapedNotes}</p>
-          </section>
+          ${nextSteps.length ? `
+            <section class="handover-report-section">
+              <h2 class="mb-1 text-base font-bold text-slate-900">後續待辦</h2>
+              <ol class="list-decimal space-y-1 pl-5">${escapedLines(nextSteps)}</ol>
+            </section>` : ''}
+          ${notes ? `
+            <section class="handover-report-section">
+              <h2 class="mb-1 text-base font-bold text-slate-900">限制、注意事項與檔案位置</h2>
+              <p class="whitespace-pre-wrap">${escapedNotes}</p>
+            </section>` : ''}
           <p class="border-t border-slate-200 pt-3 text-xs text-slate-500">本報告由網站依目前瀏覽器資料與使用者輸入產生；分析結果仍須由研究團隊確認，不應單獨作為臨床決策依據。</p>
         </article>`;
       document.getElementById('printHandoverBtn').disabled = false;
