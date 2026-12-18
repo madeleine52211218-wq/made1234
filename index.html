@@ -590,9 +590,6 @@
             <h2 class="text-base font-bold text-slate-900">統計檢定與描述統計分析（瀏覽器內 SciPy / Statsmodels）</h2>
             <p class="mt-0.5 text-xs text-slate-500">同時呈現有母數與無母數檢定、常態性與變異數同質性診斷，協助快速判斷最適檢定方法</p>
           </div>
-          <button id="runStatsBtn" type="button" class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700">
-            執行統計分析
-          </button>
         </div>
 
         <input id="statMethod" type="hidden" value="welch_t" />
@@ -628,6 +625,11 @@
             </button>
             <button type="button" data-stat-method="roc" aria-pressed="false" class="stat-method-card rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-indigo-300 hover:bg-indigo-50/40">
               <span class="text-xs font-semibold text-fuchsia-700">分類效能</span><span class="mt-1 block text-sm font-bold text-slate-900">ROC／AUC 分析</span><span class="mt-1 block text-xs leading-5 text-slate-500">AUC、Youden 最佳切點、敏感度與特異度</span>
+            </button>
+          </div>
+          <div class="mt-4 flex justify-end">
+            <button id="runStatsBtn" type="button" class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700">
+              執行統計分析
             </button>
           </div>
         </div>
