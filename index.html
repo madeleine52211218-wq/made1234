@@ -42,19 +42,25 @@
       color: #0f172a;
       min-height: 100vh;
     }
-    .marine-background {
+    .site-background {
       position: fixed;
       inset: 0;
       z-index: 0;
       pointer-events: none;
       overflow: hidden;
-      opacity: 0.55;
     }
-    .marine-background svg { width: 100%; height: 100%; }
-    .marine-whale { animation: oceanFloat 12s ease-in-out infinite alternate; transform-origin: center; }
-    .marine-bubble { animation: bubbleRise 7s ease-in-out infinite; }
-    @keyframes oceanFloat { from { transform: translateY(0) translateX(-8px); } to { transform: translateY(-14px) translateX(10px); } }
-    @keyframes bubbleRise { 0%,100% { transform: translateY(8px); opacity: .12; } 50% { transform: translateY(-18px); opacity: .28; } }
+    .site-background img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 54%;
+    }
+    .site-background::after {
+      position: absolute;
+      inset: 0;
+      background: rgba(224, 242, 254, 0.2);
+      content: "";
+    }
 
     .kpi-card {
       transition: transform 0.18s ease, box-shadow 0.18s ease;
@@ -133,22 +139,8 @@
   </style>
 </head>
 <body class="min-h-screen antialiased selection:bg-indigo-100 selection:text-indigo-900">
-  <div class="marine-background" aria-hidden="true">
-    <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <g opacity="0.9" fill="#38bdf8">
-        <circle class="marine-bubble" cx="112" cy="250" r="8"/><circle class="marine-bubble" cx="133" cy="216" r="4"/><circle class="marine-bubble" cx="151" cy="188" r="6"/>
-        <circle class="marine-bubble" cx="1280" cy="710" r="7"/><circle class="marine-bubble" cx="1302" cy="676" r="4"/><circle class="marine-bubble" cx="1320" cy="638" r="5"/>
-      </g>
-      <g class="marine-whale" fill="#0369a1" opacity="0.28">
-        <path d="M105 525c34-64 105-96 190-96 78 0 140 24 194 68 33 27 59 33 86 21 22-10 37-29 51-51-3 39-18 71-48 92 44 20 76 51 92 92-48-13-92-34-132-65-52 39-118 60-199 60-111 0-190-41-234-121z"/>
-        <path d="M244 603c-21 32-49 58-84 75 1-42 16-77 45-105 18-17 31-25 39-24z" opacity="0.8"/>
-      </g>
-      <g fill="#0284c7" opacity="0.20">
-        <path d="M1128 182c27-38 67-58 117-56 31 1 58 12 78 32 25 24 43 55 55 92-44-25-85-31-123-18-39 14-70 38-93 72-6-47-16-88-34-122z"/>
-        <path d="M1248 132c16-20 34-35 55-45-7 26-20 46-39 61z"/>
-        <path d="M1112 205c-38 3-68 15-91 37 36 7 66 4 90-8z"/>
-      </g>
-    </svg>
+  <div class="site-background" aria-hidden="true">
+    <img src="assets/website-background.jpeg" alt="" />
   </div>
 
   <!-- Drag & Drop Overlay -->
