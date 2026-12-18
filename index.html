@@ -652,6 +652,8 @@
             <select id="statVar2" class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm text-slate-800"></select>
           </div>
 
+          <p id="chiSquareAvailabilityHint" class="hidden text-xs leading-5 text-slate-500 md:col-span-2 lg:col-span-4"></p>
+
           <div id="statPositiveWrap" class="hidden">
             <label for="statPositiveValue" class="mb-1.5 block text-xs font-semibold text-slate-600">陽性／事件類別</label>
             <select id="statPositiveValue" class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm text-slate-800"></select>
@@ -677,7 +679,7 @@
       <!-- Stats Results Container -->
       <section id="statsResultArea" class="space-y-4">
         <div class="rounded-2xl border border-dashed border-slate-300 bg-white/70 p-10 text-center text-sm text-slate-500">
-          選擇分析方法與變數後，點擊右上角「執行統計分析」即可顯示完整統計量、自由度與 p 值。
+          選擇分析方法與變數後，點擊方法清單下方的「執行統計分析」即可顯示完整統計量、自由度與 p 值。
         </div>
       </section>
     </div>
@@ -1590,6 +1592,7 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
       updateToggleButtons();
       const filtered = getFilteredRows();
       document.getElementById('analysisRowCountBadge').textContent = getAnalysisRows().length.toLocaleString('zh-TW');
+      if (document.getElementById('statMethod').value === 'chi2') updateChiSquareVariables();
       renderKPIs(filtered);
       renderLineChart(filtered);
       renderBarChart(filtered);
@@ -1950,10 +1953,17 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
       const twoPick = document.getElementById('statTwoGroupPickWrap');
       const positiveWrap = document.getElementById('statPositiveWrap');
       const referenceMeanWrap = document.getElementById('statReferenceMeanWrap');
+      const chiSquareHint = document.getElementById('chiSquareAvailabilityHint');
+      const runStatsBtn = document.getElementById('runStatsBtn');
       const numCols = state.columns.filter(c => state.columnTypes[c] === 'numeric');
       const catCols = state.columns.filter(c => state.columnTypes[c] !== 'numeric' || new Set(state.rawRows.map(r => r[c])).size <= 15);
       const optHtml = (list) => list.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(getShortLabel(c))}</option>`).join('');
 
+      chiSquareHint.classList.toggle('hidden', m !== 'chi2');
+      if (m !== 'chi2') {
+        runStatsBtn.disabled = false;
+        runStatsBtn.classList.remove('cursor-not-allowed', 'opacity-50');
+      }
       v1Wrap.classList.remove('hidden');
       gWrap.classList.remove('hidden');
       v2Wrap.classList.add('hidden');
@@ -2008,8 +2018,7 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
         v2Wrap.classList.remove('hidden');
         document.getElementById('statGroupLabel').textContent = '類別變數 1 (列 Row)';
         document.getElementById('statVar2Label').textContent = '類別變數 2 (欄 Col)';
-        document.getElementById('statGroupVar').innerHTML = optHtml(catCols);
-        document.getElementById('statVar2').innerHTML = optHtml(catCols);
+        updateChiSquareVariables();
       } else if (m === 'pearson') {
         gWrap.classList.add('hidden');
         v2Wrap.classList.remove('hidden');
@@ -2058,6 +2067,47 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
         card.classList.toggle('border-slate-200', !selected);
         card.classList.toggle('bg-white', !selected);
       });
+    }
+
+    function updateChiSquareVariables() {
+      const groupSelect = document.getElementById('statGroupVar');
+      const secondSelect = document.getElementById('statVar2');
+      const hint = document.getElementById('chiSquareAvailabilityHint');
+      const runButton = document.getElementById('runStatsBtn');
+      const rows = getAnalysisRows();
+      const previousGroup = groupSelect.value;
+      const previousSecond = secondSelect.value;
+      const eligibleColumns = state.columns.filter(column => {
+        const levels = new Set(rows
+          .map(row => row[column])
+          .filter(value => !isMissingValue(value))
+          .map(value => String(value).trim()));
+        const isCategorical = state.columnTypes[column] !== 'date' && levels.size <= 15;
+        const isIdentifier = column === state.idField || /(^|[\s_-])(id|編號|序號)([\s_-]|$)/i.test(column);
+        return isCategorical && !isIdentifier && levels.size >= 2;
+      });
+      const optionHtml = eligibleColumns
+        .map(column => `<option value="${escapeHtml(column)}">${escapeHtml(getShortLabel(column))}</option>`)
+        .join('');
+
+      groupSelect.innerHTML = optionHtml;
+      secondSelect.innerHTML = optionHtml;
+      const preferredGroup = eligibleColumns.includes(previousGroup)
+        ? previousGroup
+        : eligibleColumns.includes(state.categoryField) ? state.categoryField : eligibleColumns[0] || '';
+      const preferredSecond = eligibleColumns.includes(previousSecond) && previousSecond !== preferredGroup
+        ? previousSecond
+        : eligibleColumns.find(column => column !== preferredGroup) || '';
+      groupSelect.value = preferredGroup;
+      secondSelect.value = preferredSecond;
+
+      const canRun = eligibleColumns.length >= 2;
+      runButton.disabled = !canRun;
+      runButton.classList.toggle('cursor-not-allowed', !canRun);
+      runButton.classList.toggle('opacity-50', !canRun);
+      hint.textContent = canRun
+        ? `依目前分析範圍（${rows.length.toLocaleString('zh-TW')} 筆），僅列出有 2–15 種有效類別且非日期或識別碼的欄位。若原選欄位不符合條件，系統會自動改選可用欄位。`
+        : `目前分析範圍（${rows.length.toLocaleString('zh-TW')} 筆）中，只有 ${eligibleColumns.length} 個欄位符合有 2–15 種有效類別且非日期或識別碼的條件；至少需要 2 個欄位才能執行類別關聯檢定。`;
     }
 
     function populateTwoSubGroups() {
@@ -3200,6 +3250,7 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
     document.getElementById('useFilteredForAnalysis').addEventListener('change', () => {
       markHandoverReportOutdated();
       document.getElementById('analysisRowCountBadge').textContent = getAnalysisRows().length.toLocaleString('zh-TW');
+      if (document.getElementById('statMethod').value === 'chi2') updateChiSquareVariables();
     });
     // Dashboard filter events
     document.getElementById('yearFilter').addEventListener('change', (e) => {
