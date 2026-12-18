@@ -52,32 +52,22 @@
     .site-background::before {
       position: absolute;
       inset: -12px;
-      background: url("assets/website-background-desktop.jpg") center / cover no-repeat;
+      background: url("assets/website-background.jpeg") center 54% / cover no-repeat;
       content: "";
-    }
-    @media (max-width: 767px) {
-      .site-background::before {
-        background-image: url("assets/website-background-mobile.jpg");
-      }
       filter: blur(12px);
     }
     .site-background img {
       position: relative;
       width: 100%;
       height: 100%;
-      object-fit: cover;
-      object-position: center;
+      object-fit: contain;
+      object-position: center 54%;
     }
     .site-background::after {
       position: absolute;
       inset: 0;
       background: rgba(224, 242, 254, 0.38);
       content: "";
-    }
-    .site-background picture {
-      display: block;
-      width: 100%;
-      height: 100%;
     }
 
     .kpi-card {
@@ -158,10 +148,7 @@
 </head>
 <body class="min-h-screen antialiased selection:bg-indigo-100 selection:text-indigo-900">
   <div class="site-background" aria-hidden="true">
-    <picture>
-      <source media="(max-width: 767px)" srcset="assets/website-background-mobile.jpg" />
-      <img src="assets/website-background-desktop.jpg" alt="" />
-    </picture>
+    <img src="assets/website-background.jpeg" alt="" />
   </div>
 
   <!-- Drag & Drop Overlay -->
