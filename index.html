@@ -34,10 +34,7 @@
     body {
       position: relative;
       font-family: "Noto Sans TC", "Inter", system-ui, -apple-system, sans-serif;
-      background:
-        radial-gradient(circle at 12% 18%, rgba(186, 230, 253, 0.62), transparent 24rem),
-        radial-gradient(circle at 88% 72%, rgba(125, 211, 252, 0.38), transparent 28rem),
-        linear-gradient(145deg, #f0f9ff 0%, #ecfeff 52%, #e0f2fe 100%);
+      background: #dff7ff;
       background-attachment: fixed;
       color: #0f172a;
       min-height: 100vh;
@@ -48,26 +45,7 @@
       z-index: 0;
       pointer-events: none;
       overflow: hidden;
-    }
-    .site-background::before {
-      position: absolute;
-      inset: -12px;
-      background: url("assets/website-background.jpeg") center 54% / cover no-repeat;
-      content: "";
-      filter: blur(12px);
-    }
-    .site-background img {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      object-position: center 54%;
-    }
-    .site-background::after {
-      position: absolute;
-      inset: 0;
-      background: rgba(224, 242, 254, 0.38);
-      content: "";
+      background: linear-gradient(135deg, #dff7ff 0%, #b8e7f5 50%, #d2f3f5 100%);
     }
 
     .kpi-card {
@@ -147,9 +125,7 @@
   </style>
 </head>
 <body class="min-h-screen antialiased selection:bg-indigo-100 selection:text-indigo-900">
-  <div class="site-background" aria-hidden="true">
-    <img src="assets/website-background.jpeg" alt="" />
-  </div>
+  <div class="site-background" aria-hidden="true"></div>
 
   <!-- Drag & Drop Overlay -->
   <div id="dropOverlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-indigo-950/40 backdrop-blur-sm">
