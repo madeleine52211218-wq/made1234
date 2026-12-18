@@ -4,3 +4,6 @@ __pycache__/
 .venv/
 venv/
 .env
+pancreatic_cancer_patient.xlsx
+pancreatic_cancer_patient_cleaned.csv
+patient_dirty.xls
