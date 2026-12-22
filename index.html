@@ -293,108 +293,6 @@
 
       </section>
 
-      <!-- 2. Chart Configuration -->
-      <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div class="border-b border-slate-100 bg-slate-50/80 px-5 py-4 sm:px-6">
-          <div class="flex items-center gap-3">
-            <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-cyan-100 text-sm font-bold text-cyan-700">2</span>
-            <div>
-              <h2 class="text-base font-bold text-slate-900">圖表資料設定</h2>
-              <p class="mt-0.5 text-xs text-slate-500">選擇時間、分類與數值欄位，再設定圖表的統計方式</p>
-            </div>
-          </div>
-        </div>
-        <div class="grid grid-cols-1 gap-5 p-5 lg:grid-cols-3 lg:px-6">
-          <div>
-            <label for="dateFieldSelect" class="mb-1.5 block text-xs font-semibold text-slate-600">時間欄位</label>
-            <select id="dateFieldSelect" class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm font-medium text-slate-700"></select>
-          </div>
-          <div>
-            <label for="categoryFieldSelect" class="mb-1.5 block text-xs font-semibold text-slate-600">分類欄位</label>
-            <select id="categoryFieldSelect" class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm font-medium text-slate-700"></select>
-          </div>
-          <div>
-            <label for="valueFieldSelect" class="mb-1.5 block text-xs font-semibold text-slate-600">數值欄位</label>
-            <select id="valueFieldSelect" class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm font-medium text-slate-700"></select>
-          </div>
-          <div class="flex flex-wrap items-center gap-3 rounded-xl bg-slate-50 p-3 lg:col-span-3">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="text-xs font-semibold text-slate-600">圖表統計</span>
-              <div class="inline-flex rounded-lg bg-white p-0.5 text-xs font-medium ring-1 ring-slate-200">
-                <button type="button" data-agg="avg" class="agg-btn rounded-md px-3 py-1.5 transition">平均值</button>
-                <button type="button" data-agg="sum" class="agg-btn rounded-md px-3 py-1.5 transition">總計</button>
-                <button type="button" data-agg="count" class="agg-btn rounded-md px-3 py-1.5 transition">筆數</button>
-              </div>
-            </div>
-            <span class="hidden h-6 w-px bg-slate-200 sm:block"></span>
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="text-xs font-semibold text-slate-600">趨勢粒度</span>
-              <div class="inline-flex rounded-lg bg-white p-0.5 text-xs font-medium ring-1 ring-slate-200">
-                <button type="button" data-gran="year" class="gran-btn rounded-md px-3 py-1.5 transition">依年</button>
-                <button type="button" data-gran="month" class="gran-btn rounded-md px-3 py-1.5 transition">依月</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Advanced chart appearance settings -->
-      <details class="group overflow-hidden rounded-2xl border border-indigo-100 bg-white shadow-sm">
-        <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 transition hover:bg-indigo-50/50 [&::-webkit-details-marker]:hidden sm:px-6">
-          <div class="flex items-center gap-3">
-            <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">✦</span>
-            <div>
-              <h2 class="text-sm font-bold text-slate-800">進階圖形外觀</h2>
-              <p class="mt-0.5 text-xs text-slate-500">調整顏色、字級、圖例與格線；變更會即時套用</p>
-            </div>
-          </div>
-          <span class="text-xs font-semibold text-indigo-600 group-open:hidden">展開設定＋</span>
-          <span class="hidden text-xs font-semibold text-indigo-600 group-open:inline">收合設定−</span>
-        </summary>
-        <div class="border-t border-slate-100 p-5 sm:px-6">
-          <div class="mb-4 flex justify-end">
-            <button id="resetDashboardChartStyleBtn" type="button" class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">恢復預設樣式</button>
-          </div>
-        <div class="grid grid-cols-2 gap-3 text-xs md:grid-cols-4 lg:grid-cols-8">
-          <div>
-            <label for="dashChartTarget" class="mb-1 block font-semibold text-slate-600">圖形</label>
-            <select id="dashChartTarget" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5">
-              <option value="line">折線圖</option><option value="bar">長條圖</option><option value="pie">圓餅圖</option>
-            </select>
-          </div>
-          <div>
-            <label for="dashChartTitle" class="mb-1 block font-semibold text-slate-600">標題</label>
-            <input id="dashChartTitle" type="text" placeholder="自動標題" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5" />
-          </div>
-          <div>
-            <label for="dashChartColor" class="mb-1 block font-semibold text-slate-600">主色</label>
-            <input id="dashChartColor" type="color" value="#4f46e5" class="h-[34px] w-full rounded-lg border border-slate-200 bg-slate-50 p-1" />
-          </div>
-          <div>
-            <label for="dashChartFont" class="mb-1 block font-semibold text-slate-600">字級：<span id="dashChartFontVal">12</span></label>
-            <input id="dashChartFont" type="range" min="9" max="18" value="12" class="mt-2 w-full accent-indigo-600" />
-          </div>
-          <div>
-            <label for="dashChartHeight" class="mb-1 block font-semibold text-slate-600">高度：<span id="dashChartHeightVal">320</span>px</label>
-            <input id="dashChartHeight" type="range" min="240" max="520" step="10" value="320" class="mt-2 w-full accent-indigo-600" />
-          </div>
-          <div>
-            <label for="dashChartRotation" class="mb-1 block font-semibold text-slate-600">X 軸旋轉</label>
-            <select id="dashChartRotation" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5">
-              <option value="0">0°</option><option value="30">30°</option><option value="45">45°</option><option value="90">90°</option>
-            </select>
-          </div>
-          <div class="flex flex-col justify-end gap-1.5 pb-1">
-            <label class="inline-flex items-center gap-1.5"><input id="dashChartLegend" type="checkbox" checked class="rounded text-indigo-600" /> 圖例</label>
-            <label class="inline-flex items-center gap-1.5"><input id="dashChartGrid" type="checkbox" checked class="rounded text-indigo-600" /> 格線</label>
-          </div>
-          <div class="flex flex-col justify-end gap-1.5 pb-1">
-            <label class="inline-flex items-center gap-1.5"><input id="dashChartBeginZero" type="checkbox" checked class="rounded text-indigo-600" /> 從零開始</label>
-          </div>
-        </div>
-        </div>
-      </details>
-
       <!-- Data quality controls -->
       <details class="group overflow-hidden rounded-2xl border border-rose-100 bg-white shadow-sm">
         <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 transition hover:bg-rose-50/40 [&::-webkit-details-marker]:hidden sm:px-6">
@@ -441,116 +339,12 @@
         </div>
       </details>
 
-      <!-- 3. Summary metrics -->
-      <section>
-        <div class="mb-3 flex items-center gap-3">
-          <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-100 text-sm font-bold text-emerald-700">3</span>
-          <div>
-            <h2 class="text-base font-bold text-slate-900">資料摘要</h2>
-            <p class="mt-0.5 text-xs text-slate-500">目前篩選資料的核心指標</p>
-          </div>
-        </div>
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <article class="kpi-card rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
-          <div class="flex items-center justify-between">
-            <span class="text-sm font-medium text-slate-500">總筆數</span>
-            <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">#</span>
-          </div>
-          <div class="mt-3 flex items-baseline gap-2">
-            <p id="kpiCount" class="text-3xl font-bold tracking-tight text-slate-900">-</p>
-            <span class="text-sm font-medium text-slate-500">筆</span>
-          </div>
-          <p id="kpiCountSub" class="mt-1.5 text-xs text-slate-500">-</p>
-        </article>
-
-        <article class="kpi-card rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
-          <div class="flex items-center justify-between">
-            <span id="kpiSumTitle" class="text-sm font-medium text-slate-500">指標總計</span>
-            <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">Σ</span>
-          </div>
-          <div class="mt-3 flex items-baseline gap-2">
-            <p id="kpiSum" class="text-3xl font-bold tracking-tight text-slate-900">-</p>
-          </div>
-          <p id="kpiSumSub" class="mt-1.5 truncate text-xs text-slate-500">-</p>
-        </article>
-
-        <article class="kpi-card rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
-          <div class="flex items-center justify-between">
-            <span class="text-sm font-medium text-slate-500">平均值</span>
-            <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-50 text-cyan-600">x̄</span>
-          </div>
-          <div class="mt-3 flex items-baseline gap-2">
-            <p id="kpiAvg" class="text-3xl font-bold tracking-tight text-slate-900">-</p>
-          </div>
-          <p id="kpiAvgSub" class="mt-1.5 text-xs text-slate-500">中位數：-</p>
-        </article>
-
-        <article class="kpi-card rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
-          <div class="flex items-center justify-between">
-            <span class="text-sm font-medium text-slate-500">最高單筆紀錄</span>
-            <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600">★</span>
-          </div>
-          <div class="mt-3 flex items-baseline gap-2">
-            <p id="kpiMax" class="text-3xl font-bold tracking-tight text-slate-900">-</p>
-          </div>
-          <p id="kpiMaxSub" class="mt-1.5 truncate text-xs text-slate-500">-</p>
-        </article>
-        </div>
-      </section>
-
-      <!-- 4. Charts -->
-      <section class="space-y-4">
-        <div class="flex items-center gap-3">
-          <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-violet-100 text-sm font-bold text-violet-700">4</span>
-          <div>
-            <h2 class="text-base font-bold text-slate-900">資料圖表</h2>
-            <p class="mt-0.5 text-xs text-slate-500">趨勢、類別比較與資料佔比</p>
-          </div>
-        </div>
-        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div class="mb-4 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-            <div>
-              <h2 class="text-base font-bold text-slate-900">時間趨勢折線圖</h2>
-              <p id="lineChartSub" class="text-xs text-slate-500">-</p>
-            </div>
-            <span id="lineChartBadge" class="inline-flex w-fit items-center rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">-</span>
-          </div>
-          <div class="chart-container"><canvas id="trendLineChart"></canvas></div>
-        </div>
-        <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div class="mb-4 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-            <div>
-              <h2 class="text-base font-bold text-slate-900">各類別比較長條圖</h2>
-              <p class="text-xs text-slate-500">點擊任一長條可快速篩選該類別</p>
-            </div>
-            <span id="barChartBadge" class="inline-flex w-fit items-center rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">-</span>
-          </div>
-          <div class="chart-container"><canvas id="categoryBarChart"></canvas></div>
-        </div>
-
-        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div class="mb-4 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-            <div>
-              <h2 class="text-base font-bold text-slate-900">類別佔比圓餅圖</h2>
-              <p id="pieChartSub" class="text-xs text-slate-500">-</p>
-            </div>
-            <div class="inline-flex rounded-lg bg-slate-100 p-0.5 text-xs font-medium">
-              <button type="button" data-pie="count" class="pie-mode-btn rounded-md px-2 py-1 transition">筆數佔比</button>
-              <button type="button" data-pie="sum" class="pie-mode-btn rounded-md px-2 py-1 transition">總值佔比</button>
-            </div>
-          </div>
-          <div class="chart-container"><canvas id="categoryPieChart"></canvas></div>
-        </div>
-        </div>
-      </section>
-
-      <!-- 5. Data table -->
+      <!-- Data table -->
       <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div class="flex flex-col justify-between gap-3 border-b border-slate-100 p-5 sm:flex-row sm:items-center">
           <div>
             <div class="flex items-center gap-3">
-              <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-100 text-sm font-bold text-amber-700">5</span>
+              <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-100 text-sm font-bold text-amber-700">2</span>
               <div>
                 <h2 class="text-base font-bold text-slate-900">資料明細</h2>
                 <p id="tableSummary" class="text-xs text-slate-500">-</p>
@@ -1498,20 +1292,6 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
     }
 
     function populateFieldSelectors() {
-      const dateSel = document.getElementById('dateFieldSelect');
-      const catSel = document.getElementById('categoryFieldSelect');
-      const valSel = document.getElementById('valueFieldSelect');
-      const dateCols = state.columns.filter(c => state.columnTypes[c] === 'date');
-      const numCols = state.columns.filter(c => state.columnTypes[c] === 'numeric');
-      const catCols = state.columns.filter(c => state.columnTypes[c] !== 'numeric' || new Set(state.rawRows.map(r => r[c])).size <= 30);
-
-      dateSel.innerHTML = `<option value="">（無日期欄位）</option>` + (dateCols.length ? dateCols : state.columns).map(c => `<option value="${escapeHtml(c)}">${escapeHtml(getShortLabel(c))}</option>`).join('');
-      dateSel.value = state.dateField;
-      catSel.innerHTML = (catCols.length ? catCols : state.columns).map(c => `<option value="${escapeHtml(c)}">${escapeHtml(getShortLabel(c))}</option>`).join('');
-      catSel.value = state.categoryField;
-      valSel.innerHTML = (numCols.length ? numCols : state.columns).map(c => `<option value="${escapeHtml(c)}">${escapeHtml(getShortLabel(c))}</option>`).join('');
-      valSel.value = state.valueField;
-
       const missingSel = document.getElementById('missingColumnSelect');
       if (missingSel) {
         missingSel.innerHTML = `<option value="ALL">所有欄位（任一欄有缺失）</option>` + state.columns.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(getShortLabel(c))}</option>`).join('');
@@ -1591,31 +1371,11 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
 
     function renderAll() {
       markHandoverReportOutdated();
-      updateToggleButtons();
       const filtered = getFilteredRows();
       document.getElementById('analysisRowCountBadge').textContent = getAnalysisRows().length.toLocaleString('zh-TW');
       if (document.getElementById('statMethod').value === 'chi2') updateChiSquareVariables();
-      renderKPIs(filtered);
-      renderLineChart(filtered);
-      renderBarChart(filtered);
-      renderPieChart(filtered);
       renderTable(filtered);
       updateMissingDataPreview();
-    }
-
-    function updateToggleButtons() {
-      document.querySelectorAll('.agg-btn').forEach(btn => {
-        const active = btn.dataset.agg === state.aggMode;
-        btn.className = `agg-btn rounded-md px-2.5 py-1 transition ${active ? 'bg-white text-indigo-700 shadow-sm font-semibold' : 'text-slate-600 hover:text-slate-900'}`;
-      });
-      document.querySelectorAll('.gran-btn').forEach(btn => {
-        const active = btn.dataset.gran === state.granularity;
-        btn.className = `gran-btn rounded-md px-2.5 py-1 transition ${active ? 'bg-white text-indigo-700 shadow-sm font-semibold' : 'text-slate-600 hover:text-slate-900'}`;
-      });
-      document.querySelectorAll('.pie-mode-btn').forEach(btn => {
-        const active = btn.dataset.pie === state.pieMode;
-        btn.className = `pie-mode-btn rounded-md px-2 py-1 transition ${active ? 'bg-white text-indigo-700 shadow-sm font-semibold' : 'text-slate-600 hover:text-slate-900'}`;
-      });
     }
 
     function renderKPIs(rows) {
@@ -3210,30 +2970,6 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
       });
     });
 
-    function syncDashboardChartControls() {
-      const target = document.getElementById('dashChartTarget').value;
-      const cs = state.chartSettings[target];
-      document.getElementById('dashChartTitle').value = cs.title;
-      document.getElementById('dashChartColor').value = cs.color;
-      document.getElementById('dashChartFont').value = cs.fontSize;
-      document.getElementById('dashChartFontVal').textContent = cs.fontSize;
-      document.getElementById('dashChartHeight').value = cs.height;
-      document.getElementById('dashChartHeightVal').textContent = cs.height;
-      document.getElementById('dashChartRotation').value = String(cs.rotation);
-      document.getElementById('dashChartLegend').checked = cs.legend;
-      document.getElementById('dashChartGrid').checked = cs.grid;
-      document.getElementById('dashChartBeginZero').checked = cs.beginZero;
-    }
-
-    function applyDashboardChartControl(key, value) {
-      const target = document.getElementById('dashChartTarget').value;
-      state.chartSettings[target][key] = value;
-      const rows = getFilteredRows();
-      if (target === 'line') renderLineChart(rows);
-      if (target === 'bar') renderBarChart(rows);
-      if (target === 'pie') renderPieChart(rows);
-    }
-
     // Global events
     document.getElementById('csvFileInput').addEventListener('change', (e) => { if (e.target.files[0]) handleCSVFile(e.target.files[0]); e.target.value = ''; });
     document.getElementById('exportFilteredBtn').addEventListener('click', exportFilteredCSV);
@@ -3275,33 +3011,10 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
       document.getElementById('endDate').value = ''; document.getElementById('categoryFilter').value = 'ALL';
       document.getElementById('tableSearch').value = ''; state.page = 1; renderAll();
     });
-    document.getElementById('dateFieldSelect').addEventListener('change', (e) => { state.dateField = e.target.value; state.filters.year = 'ALL'; state.filters.startDate = ''; state.filters.endDate = ''; populateFilterOptions(); renderAll(); });
-    document.getElementById('categoryFieldSelect').addEventListener('change', (e) => { state.categoryField = e.target.value; state.filters.category = 'ALL'; populateFilterOptions(); renderAll(); });
-    document.getElementById('valueFieldSelect').addEventListener('change', (e) => { state.valueField = e.target.value; state.aggMode = isMoneyField(state.valueField) ? 'sum' : 'avg'; state.sort.col = state.valueField; renderAll(); });
-    document.querySelectorAll('.agg-btn').forEach(b => b.addEventListener('click', () => { state.aggMode = b.dataset.agg; renderAll(); }));
-    document.querySelectorAll('.gran-btn').forEach(b => b.addEventListener('click', () => { state.granularity = b.dataset.gran; renderAll(); }));
-    document.querySelectorAll('.pie-mode-btn').forEach(b => b.addEventListener('click', () => { state.pieMode = b.dataset.pie; renderPieChart(getFilteredRows()); updateToggleButtons(); }));
     document.getElementById('missingColumnSelect').addEventListener('change', updateMissingDataPreview);
     document.getElementById('missingScopeSelect').addEventListener('change', updateMissingDataPreview);
     document.getElementById('deleteMissingRowsBtn').addEventListener('click', deleteMissingRows);
     document.getElementById('undoMissingCleanupBtn').addEventListener('click', undoMissingCleanup);
-    document.getElementById('dashChartTarget').addEventListener('change', syncDashboardChartControls);
-    document.getElementById('dashChartTitle').addEventListener('input', e => applyDashboardChartControl('title', e.target.value));
-    document.getElementById('dashChartColor').addEventListener('input', e => applyDashboardChartControl('color', e.target.value));
-    document.getElementById('dashChartFont').addEventListener('input', e => { document.getElementById('dashChartFontVal').textContent = e.target.value; applyDashboardChartControl('fontSize', Number(e.target.value)); });
-    document.getElementById('dashChartHeight').addEventListener('input', e => { document.getElementById('dashChartHeightVal').textContent = e.target.value; applyDashboardChartControl('height', Number(e.target.value)); });
-    document.getElementById('dashChartRotation').addEventListener('change', e => applyDashboardChartControl('rotation', Number(e.target.value)));
-    document.getElementById('dashChartLegend').addEventListener('change', e => applyDashboardChartControl('legend', e.target.checked));
-    document.getElementById('dashChartGrid').addEventListener('change', e => applyDashboardChartControl('grid', e.target.checked));
-    document.getElementById('dashChartBeginZero').addEventListener('change', e => applyDashboardChartControl('beginZero', e.target.checked));
-    document.getElementById('resetDashboardChartStyleBtn').addEventListener('click', () => {
-      state.chartSettings = {
-        line: { title: '', fontSize: 12, legend: true, grid: true, beginZero: true, rotation: 0, color: '#4f46e5', height: 320 },
-        bar: { title: '', fontSize: 12, legend: false, grid: true, beginZero: true, rotation: 0, color: '#4f46e5', height: 320 },
-        pie: { title: '', fontSize: 12, legend: true, grid: false, beginZero: true, rotation: 0, color: '#4f46e5', height: 320 }
-      }; syncDashboardChartControls(); renderAll();
-    });
-    syncDashboardChartControls();
     document.getElementById('tableSearch').addEventListener('input', (e) => { state.filters.search = e.target.value; state.page = 1; renderAll(); });
     document.getElementById('pageSizeSelect').addEventListener('change', (e) => { state.pageSize = Number(e.target.value); state.page = 1; renderTable(getFilteredRows()); });
     document.getElementById('prevPageBtn').addEventListener('click', () => { if (state.page > 1) { state.page--; renderTable(getFilteredRows()); } });
