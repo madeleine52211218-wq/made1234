@@ -197,7 +197,7 @@
           </label>
 
           <button id="exportFilteredBtn" type="button" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50">
-            匯出篩選 CSV
+            匯出搜尋結果 CSV
           </button>
 
         </div>
@@ -223,10 +223,6 @@
           </button>
         </nav>
 
-        <label class="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-slate-50 px-2.5 py-1 text-xs text-slate-600 ring-1 ring-slate-200">
-          <input id="useFilteredForAnalysis" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" checked />
-          <span>統計與繪圖同步套用儀表板篩選條件（目前 <strong id="analysisRowCountBadge">176</strong> 筆）</span>
-        </label>
       </div>
     </div>
   </header>
@@ -250,49 +246,6 @@
     <!-- TAB 1: DASHBOARD                                                    -->
     <!-- =================================================================== -->
     <div id="tab-dashboard" class="tab-panel space-y-7">
-      <!-- 1. Data Filters -->
-      <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div class="border-b border-slate-100 bg-slate-50/80 px-5 py-4 sm:px-6">
-          <div class="flex items-center gap-3">
-            <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-100 text-sm font-bold text-indigo-700">1</span>
-            <div>
-              <h2 class="text-base font-bold text-slate-900">篩選資料</h2>
-              <p class="mt-0.5 text-xs text-slate-500">依日期或類別縮小目前顯示的資料範圍</p>
-            </div>
-          </div>
-        </div>
-        <div class="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 lg:grid-cols-12 lg:items-end lg:px-6">
-          <div class="lg:col-span-2">
-            <label for="yearFilter" class="mb-1.5 block text-xs font-semibold text-slate-600">年份快速篩選</label>
-            <select id="yearFilter" class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none">
-              <option value="ALL">全部年份</option>
-            </select>
-          </div>
-          <div class="lg:col-span-2">
-            <label for="startDate" class="mb-1.5 block text-xs font-semibold text-slate-600">起始日期</label>
-            <input id="startDate" type="date" class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none" />
-          </div>
-          <div class="lg:col-span-2">
-            <label for="endDate" class="mb-1.5 block text-xs font-semibold text-slate-600">結束日期</label>
-            <input id="endDate" type="date" class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none" />
-          </div>
-          <div class="lg:col-span-4">
-            <label for="categoryFilter" class="mb-1.5 block text-xs font-semibold text-slate-600">
-              類別篩選（<span id="activeCategoryLabel" class="text-indigo-600">mutation</span>）
-            </label>
-            <select id="categoryFilter" class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none">
-              <option value="ALL">全部類別</option>
-            </select>
-          </div>
-          <div class="lg:col-span-2">
-            <button id="resetFiltersBtn" type="button" class="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100">
-              清除篩選
-            </button>
-          </div>
-        </div>
-
-      </section>
-
       <!-- Data quality controls -->
       <details class="group overflow-hidden rounded-2xl border border-rose-100 bg-white shadow-sm">
         <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 transition hover:bg-rose-50/40 [&::-webkit-details-marker]:hidden sm:px-6">
@@ -324,7 +277,7 @@
           <div>
             <label for="missingScopeSelect" class="mb-1 block font-semibold text-slate-600">刪除範圍</label>
             <select id="missingScopeSelect" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5">
-              <option value="filtered">僅刪除目前篩選範圍</option>
+              <option value="filtered">僅刪除目前搜尋結果</option>
               <option value="all">刪除整份資料集中的符合列</option>
             </select>
           </div>
@@ -344,7 +297,7 @@
         <div class="flex flex-col justify-between gap-3 border-b border-slate-100 p-5 sm:flex-row sm:items-center">
           <div>
             <div class="flex items-center gap-3">
-              <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-100 text-sm font-bold text-amber-700">2</span>
+              <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-100 text-sm font-bold text-amber-700">1</span>
               <div>
                 <h2 class="text-base font-bold text-slate-900">資料明細</h2>
                 <p id="tableSummary" class="text-xs text-slate-500">-</p>
@@ -891,7 +844,7 @@
         bar: { title: '', fontSize: 12, legend: false, grid: true, beginZero: true, rotation: 0, color: '#4f46e5', height: 320 },
         pie: { title: '', fontSize: 12, legend: true, grid: false, beginZero: true, rotation: 0, color: '#4f46e5', height: 320 }
       },
-      filters: { year: 'ALL', startDate: '', endDate: '', category: 'ALL', search: '' },
+      filters: { search: '' },
       sort: { col: '', dir: 'desc' },
       page: 1,
       pageSize: 10,
@@ -962,7 +915,7 @@
       const remainingDatasetRows = state.rawRows.length - count;
       badge.textContent = `${count} 筆符合`;
       badge.className = `rounded-full px-2 py-0.5 text-[11px] font-semibold ${count ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'}`;
-      const scopeLabel = document.getElementById('missingScopeSelect')?.value === 'all' ? '整份資料集' : '目前篩選範圍';
+      const scopeLabel = document.getElementById('missingScopeSelect')?.value === 'all' ? '整份資料集' : '目前搜尋結果';
       preview.textContent = `${scopeLabel}共 ${rows.length} 筆；將刪除 ${count} 筆，資料集剩餘 ${remainingDatasetRows} 筆。`;
       const deleteButton = document.getElementById('deleteMissingRowsBtn');
       if (deleteButton) {
@@ -1225,8 +1178,7 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
     }
 
     function getAnalysisRows() {
-      const useFiltered = document.getElementById('useFilteredForAnalysis').checked;
-      return useFiltered ? getFilteredRows() : state.rawRows;
+      return getFilteredRows();
     }
 
     // =========================================================================
@@ -1267,7 +1219,8 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
       }
       state.granularity = years.size <= 2 ? 'month' : 'year';
       state.pieMode = isMoneyField(state.valueField) ? 'sum' : 'count';
-      state.filters = { year: 'ALL', startDate: '', endDate: '', category: 'ALL', search: '' };
+      state.filters = { search: '' };
+      document.getElementById('tableSearch').value = '';
       state.sort = { col: state.valueField || state.dateField || state.columns[0], dir: 'desc' };
       state.page = 1;
       if (!preserveMissingBackups) state.missingCleanupBackups = [];
@@ -1278,7 +1231,6 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
         const undoBtn = document.getElementById('undoMissingCleanupBtn');
         if (undoBtn) { undoBtn.disabled = true; undoBtn.classList.add('hidden'); }
       }
-      populateFilterOptions();
       populateBiostatControls();
       renderAll();
     }
@@ -1300,67 +1252,9 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
       updateMissingDataPreview();
     }
 
-    function populateFilterOptions() {
-      const yearSel = document.getElementById('yearFilter');
-      const catSel = document.getElementById('categoryFilter');
-      const startInp = document.getElementById('startDate');
-      const endInp = document.getElementById('endDate');
-      document.getElementById('activeCategoryLabel').textContent = getShortLabel(state.categoryField);
-
-      const dates = [], yearCounts = {};
-      if (state.dateField) {
-        state.rawRows.forEach(r => {
-          const iso = parseDateISO(r[state.dateField]);
-          if (iso) {
-            dates.push(iso);
-            const y = iso.slice(0, 4);
-            yearCounts[y] = (yearCounts[y] || 0) + 1;
-          }
-        });
-      }
-      dates.sort();
-      const years = Object.keys(yearCounts).sort();
-      yearSel.innerHTML = `<option value="ALL">全部年份 (${state.rawRows.length})</option>` + years.map(y => `<option value="${y}">${y} 年 (${yearCounts[y]} 筆)</option>`).join('');
-      yearSel.value = state.filters.year;
-      yearSel.disabled = !state.dateField || !years.length;
-
-      if (dates.length) {
-        startInp.min = dates[0]; startInp.max = dates[dates.length - 1];
-        endInp.min = dates[0]; endInp.max = dates[dates.length - 1];
-        startInp.disabled = false; endInp.disabled = false;
-      } else {
-        startInp.disabled = true; endInp.disabled = true;
-      }
-      startInp.value = state.filters.startDate;
-      endInp.value = state.filters.endDate;
-
-      const catCounts = {};
-      state.rawRows.forEach(r => {
-        const v = r[state.categoryField];
-        const key = (v === null || v === undefined || String(v).trim() === '') ? '未分類 (NA)' : String(v);
-        catCounts[key] = (catCounts[key] || 0) + 1;
-      });
-      const sortedCats = Object.entries(catCounts).sort((a, b) => b[1] - a[1]);
-      catSel.innerHTML = `<option value="ALL">全部類別 (${state.rawRows.length})</option>` + sortedCats.map(([k, cnt]) => `<option value="${escapeHtml(k)}">${escapeHtml(k)} (${cnt} 筆)</option>`).join('');
-      catSel.value = state.filters.category;
-    }
-
     function getFilteredRows() {
-      const { year, startDate, endDate, category, search } = state.filters;
-      const q = search.trim().toLowerCase();
+      const q = state.filters.search.trim().toLowerCase();
       return state.rawRows.filter(row => {
-        if (state.dateField && (year !== 'ALL' || startDate || endDate)) {
-          const iso = parseDateISO(row[state.dateField]);
-          if (!iso) return false;
-          if (year !== 'ALL' && !iso.startsWith(year)) return false;
-          if (startDate && iso < startDate) return false;
-          if (endDate && iso > endDate) return false;
-        }
-        if (category !== 'ALL') {
-          const rawCat = row[state.categoryField];
-          const catStr = (rawCat === null || rawCat === undefined || String(rawCat).trim() === '') ? '未分類 (NA)' : String(rawCat);
-          if (catStr !== category) return false;
-        }
         if (q) {
           const match = state.columns.some(c => row[c] !== null && row[c] !== undefined && String(row[c]).toLowerCase().includes(q));
           if (!match) return false;
@@ -1372,7 +1266,6 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
     function renderAll() {
       markHandoverReportOutdated();
       const filtered = getFilteredRows();
-      document.getElementById('analysisRowCountBadge').textContent = getAnalysisRows().length.toLocaleString('zh-TW');
       if (document.getElementById('statMethod').value === 'chi2') updateChiSquareVariables();
       renderTable(filtered);
       updateMissingDataPreview();
@@ -1536,7 +1429,7 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
           datasets: [{
             label: aggLabel,
             data,
-            backgroundColor: labels.map((l, idx) => state.filters.category === l ? '#f59e0b' : (idx === 0 ? cs.color + 'dd' : CHART_COLORS[idx % CHART_COLORS.length] + 'dd')),
+            backgroundColor: labels.map((_, idx) => idx === 0 ? cs.color + 'dd' : CHART_COLORS[idx % CHART_COLORS.length] + 'dd'),
             borderRadius: 6,
             maxBarThickness: 42
           }]
@@ -1544,15 +1437,6 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          onClick: (_, elements) => {
-            if (elements.length > 0) {
-              const clickedCat = labels[elements[0].index];
-              state.filters.category = state.filters.category === clickedCat ? 'ALL' : clickedCat;
-              document.getElementById('categoryFilter').value = state.filters.category;
-              state.page = 1;
-              renderAll();
-            }
-          },
           plugins: {
             title: { display: !!cs.title, text: cs.title, font: { size: cs.fontSize + 2, weight: 'bold' } },
             legend: { display: cs.legend, labels: { font: { size: cs.fontSize } } },
@@ -1657,7 +1541,7 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
         if (c === state.dateField) v = parseDateISO(v) || v;
         else if (state.columnTypes[c] === 'numeric') { const n = parseNumeric(v); v = n !== null ? formatNumber(n, 2) : v; }
         return `<td class="whitespace-nowrap px-4 py-2.5 ${c === state.valueField ? 'font-semibold text-slate-900' : ''}">${escapeHtml(String(v))}</td>`;
-      }).join('')}</tr>`).join('') : `<tr><td colspan="${displayCols.length}" class="px-4 py-10 text-center text-slate-400">查無符合篩選條件的資料</td></tr>`;
+      }).join('')}</tr>`).join('') : `<tr><td colspan="${displayCols.length}" class="px-4 py-10 text-center text-slate-400">查無符合搜尋條件的資料</td></tr>`;
 
       document.getElementById('tableSummary').textContent = `共 ${sorted.length.toLocaleString('zh-TW')} 筆，顯示第 ${sorted.length ? startIdx + 1 : 0}–${Math.min(startIdx + state.pageSize, sorted.length)} 筆`;
       document.getElementById('paginationInfo').textContent = `第 ${state.page} 頁，共 ${totalPages} 頁`;
@@ -2551,7 +2435,7 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
       const beforeCount = state.rawRows.length;
       const remainingRows = state.rawRows.filter(row => !toDelete.has(row));
       if (!remainingRows.length) {
-        showToast('為避免誤刪，這次操作不會刪除全部資料。請改選特定欄位，或縮小篩選範圍後再試。', 'error');
+        showToast('為避免誤刪，這次操作不會刪除全部資料。請改選特定欄位，或縮小資料明細搜尋範圍後再試。', 'error');
         return;
       }
       state.missingCleanupBackups.push([...state.rawRows]);
@@ -2579,7 +2463,7 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
 
     function exportFilteredCSV() {
       const filtered = getFilteredRows();
-      if (!filtered.length) return showToast('目前篩選結果為 0 筆，無法匯出。', 'error');
+      if (!filtered.length) return showToast('目前搜尋結果為 0 筆，無法匯出。', 'error');
       const csvEsc = v => (v === null || v === undefined) ? '' : (/[",\n\r]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
       const lines = [state.columns.map(csvEsc).join(','), ...filtered.map(r => state.columns.map(c => csvEsc(r[c])).join(','))];
       downloadTextFile(`filtered_export_${new Date().toISOString().slice(0, 10)}.csv`, '\uFEFF' + lines.join('\r\n'), 'text/csv;charset=utf-8;');
@@ -2587,24 +2471,15 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
 
     function getHandoverFilterLines() {
       const lines = [];
-      if (state.filters.year !== 'ALL') lines.push(`年份：${state.filters.year}`);
-      if (state.filters.startDate || state.filters.endDate) {
-        lines.push(`日期：${state.filters.startDate || '不限'} 至 ${state.filters.endDate || '不限'}`);
-      }
-      if (state.filters.category !== 'ALL') {
-        lines.push(`類別：${getShortLabel(state.categoryField)} = ${state.filters.category}`);
-      }
       if (state.filters.search.trim()) lines.push(`搜尋關鍵字：${state.filters.search.trim()}`);
-      if (!lines.length) lines.push('未套用年份、日期、類別或關鍵字篩選');
+      if (!lines.length) lines.push('未套用資料明細搜尋');
       return lines;
     }
 
     function getAnalysisRunContext(rows) {
       return {
         rowCount: rows.length,
-        filterSummary: document.getElementById('useFilteredForAnalysis').checked
-          ? getHandoverFilterLines()
-          : ['統計分析未套用儀表板篩選（使用整份資料集）'],
+        filterSummary: getHandoverFilterLines(),
         generatedAt: new Date().toLocaleString('zh-TW')
       };
     }
@@ -2775,9 +2650,7 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
       const escapedNarrative = escapeHtml(narrative).replace(/\n/g, '<br>');
       const escapedNotes = escapeHtml(notes).replace(/\n/g, '<br>');
       const dataRange = dateValues.length ? `${dateValues[0]} 至 ${dateValues[dateValues.length - 1]}` : '無可用日期欄位／日期資料';
-      const analysisScope = document.getElementById('useFilteredForAnalysis').checked
-        ? `依目前儀表板篩選，共 ${analysisRows.length.toLocaleString('zh-TW')} 筆`
-        : `使用完整資料集，共 ${analysisRows.length.toLocaleString('zh-TW')} 筆`;
+      const analysisScope = `依資料明細搜尋結果，共 ${analysisRows.length.toLocaleString('zh-TW')} 筆`;
       const fieldNames = state.columns.map(getShortLabel);
       const reportEntryText = entry => [
         `執行時間：${entry.generatedAt}`,
@@ -2837,13 +2710,13 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
         '## 資料概況',
         `- 資料集：${state.meta.name || '未命名資料集'}`,
         `- 資料來源：${state.meta.sourceDesc || '未提供來源描述'}`,
-        `- 資料筆數：原始 ${state.rawRows.length.toLocaleString('zh-TW')} 筆；目前篩選 ${filtered.length.toLocaleString('zh-TW')} 筆`,
+        `- 資料筆數：原始 ${state.rawRows.length.toLocaleString('zh-TW')} 筆；符合資料明細搜尋 ${filtered.length.toLocaleString('zh-TW')} 筆`,
         `- 欄位數：${state.columns.length}`,
         `- 資料日期範圍：${dataRange}`,
-        `- 目前篩選下的缺失儲存格數：${missingCells.toLocaleString('zh-TW')}`,
+        `- 符合資料明細搜尋的缺失儲存格數：${missingCells.toLocaleString('zh-TW')}`,
         `- 分析範圍：${analysisScope}`,
         '',
-        '## 目前篩選條件',
+        '## 資料明細搜尋條件',
         ...filters.map(x => `- ${x}`),
         '',
         '## 欄位清單',
@@ -2891,14 +2764,14 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
             <ul class="list-disc space-y-1 pl-5">
               <li>資料集：${escapeHtml(state.meta.name || '未命名資料集')}</li>
               <li>資料來源：${escapeHtml(state.meta.sourceDesc || '未提供來源描述')}</li>
-              <li>資料筆數：原始 ${state.rawRows.length.toLocaleString('zh-TW')} 筆；目前篩選 ${filtered.length.toLocaleString('zh-TW')} 筆</li>
+              <li>資料筆數：原始 ${state.rawRows.length.toLocaleString('zh-TW')} 筆；符合資料明細搜尋 ${filtered.length.toLocaleString('zh-TW')} 筆</li>
               <li>欄位數：${state.columns.length}；日期範圍：${escapeHtml(dataRange)}</li>
-              <li>目前篩選資料中的缺失儲存格：${missingCells.toLocaleString('zh-TW')} 個</li>
+              <li>符合資料明細搜尋的缺失儲存格：${missingCells.toLocaleString('zh-TW')} 個</li>
               <li>統計分析資料範圍：${escapeHtml(analysisScope)}</li>
             </ul>
           </section>
           <section class="handover-report-section">
-            <h2 class="mb-1 text-base font-bold text-slate-900">目前篩選條件</h2>
+            <h2 class="mb-1 text-base font-bold text-slate-900">資料明細搜尋條件</h2>
             <ul class="list-disc pl-5">${escapedLines(filters)}</ul>
           </section>
           <section class="handover-report-section">
@@ -2985,32 +2858,6 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
       field.addEventListener('change', markHandoverReportOutdated);
     });
     document.getElementById('closeToastBtn').addEventListener('click', () => document.getElementById('statusToast').classList.add('hidden'));
-    document.getElementById('useFilteredForAnalysis').addEventListener('change', () => {
-      markHandoverReportOutdated();
-      document.getElementById('analysisRowCountBadge').textContent = getAnalysisRows().length.toLocaleString('zh-TW');
-      if (document.getElementById('statMethod').value === 'chi2') updateChiSquareVariables();
-    });
-    // Dashboard filter events
-    document.getElementById('yearFilter').addEventListener('change', (e) => {
-      state.filters.year = e.target.value; state.filters.startDate = ''; state.filters.endDate = '';
-      document.getElementById('startDate').value = ''; document.getElementById('endDate').value = '';
-      state.page = 1; renderAll();
-    });
-    document.getElementById('startDate').addEventListener('change', (e) => {
-      state.filters.startDate = e.target.value; state.filters.year = 'ALL'; document.getElementById('yearFilter').value = 'ALL';
-      state.page = 1; renderAll();
-    });
-    document.getElementById('endDate').addEventListener('change', (e) => {
-      state.filters.endDate = e.target.value; state.filters.year = 'ALL'; document.getElementById('yearFilter').value = 'ALL';
-      state.page = 1; renderAll();
-    });
-    document.getElementById('categoryFilter').addEventListener('change', (e) => { state.filters.category = e.target.value; state.page = 1; renderAll(); });
-    document.getElementById('resetFiltersBtn').addEventListener('click', () => {
-      state.filters = { year: 'ALL', startDate: '', endDate: '', category: 'ALL', search: '' };
-      document.getElementById('yearFilter').value = 'ALL'; document.getElementById('startDate').value = '';
-      document.getElementById('endDate').value = ''; document.getElementById('categoryFilter').value = 'ALL';
-      document.getElementById('tableSearch').value = ''; state.page = 1; renderAll();
-    });
     document.getElementById('missingColumnSelect').addEventListener('change', updateMissingDataPreview);
     document.getElementById('missingScopeSelect').addEventListener('change', updateMissingDataPreview);
     document.getElementById('deleteMissingRowsBtn').addEventListener('click', deleteMissingRows);
