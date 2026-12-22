@@ -289,6 +289,15 @@
             <button id="deleteMissingRowsBtn" type="button" class="w-full rounded-lg bg-rose-600 px-3 py-2 font-semibold text-white shadow-sm hover:bg-rose-700">刪除符合的資料列</button>
           </div>
         </div>
+        <div class="mt-4">
+          <div class="mb-1 flex items-center justify-between gap-2">
+            <label class="block text-xs font-semibold text-slate-600">缺失值所在列</label>
+            <span id="missingRowsCount" class="text-xs text-slate-500">0 列</span>
+          </div>
+          <div id="missingRowsList" class="max-h-64 overflow-auto rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+            請上傳資料以檢視缺失列。
+          </div>
+        </div>
         </div>
       </details>
 
@@ -830,6 +839,7 @@
       engineReady: false,
       pyodide: null,
       rawRows: [],
+      sourceRowNumbers: new WeakMap(),
       columns: [],
       columnTypes: {},
       dateField: '',
@@ -908,15 +918,34 @@
     function updateMissingDataPreview() {
       const badge = document.getElementById('missingDataCountBadge');
       const preview = document.getElementById('missingDataPreview');
+      const rowsList = document.getElementById('missingRowsList');
+      const rowsCount = document.getElementById('missingRowsCount');
       if (!badge || !preview || !state.columns.length) return;
       const rows = getMissingTargetRows();
       const cols = getSelectedMissingColumns();
-      const count = rows.filter(row => rowHasMissingInColumns(row, cols)).length;
+      const missingRows = rows
+        .map(row => ({
+          row,
+          columns: cols.filter(col => isMissingValue(row[col]))
+        }))
+        .filter(item => item.columns.length > 0);
+      const count = missingRows.length;
       const remainingDatasetRows = state.rawRows.length - count;
       badge.textContent = `${count} 筆符合`;
       badge.className = `rounded-full px-2 py-0.5 text-[11px] font-semibold ${count ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'}`;
       const scopeLabel = document.getElementById('missingScopeSelect')?.value === 'all' ? '整份資料集' : '目前搜尋結果';
       preview.textContent = `${scopeLabel}共 ${rows.length} 筆；將刪除 ${count} 筆，資料集剩餘 ${remainingDatasetRows} 筆。`;
+      if (rowsCount) rowsCount.textContent = `${count.toLocaleString('zh-TW')} 列`;
+      if (rowsList) {
+        const displayedRows = missingRows.slice(0, 200);
+        rowsList.innerHTML = displayedRows.length
+          ? `<ul class="space-y-1">${displayedRows.map(({ row, columns }) => {
+              const rowNumber = state.sourceRowNumbers.get(row) ?? state.rawRows.indexOf(row) + 2;
+              const columnNames = columns.map(col => escapeHtml(getShortLabel(col))).join('、');
+              return `<li class="break-words"><span class="font-semibold text-rose-700">第 ${rowNumber} 列</span>：${columnNames}</li>`;
+            }).join('')}</ul>${missingRows.length > displayedRows.length ? `<p class="mt-2 border-t border-slate-200 pt-2 text-slate-500">僅顯示前 200 列，另有 ${missingRows.length - displayedRows.length} 列。</p>` : ''}`
+          : '<p class="text-emerald-700">目前範圍沒有缺失值。</p>';
+      }
       const deleteButton = document.getElementById('deleteMissingRowsBtn');
       if (deleteButton) {
         deleteButton.disabled = count > 0 && remainingDatasetRows === 0;
@@ -997,32 +1026,44 @@
     function parseCSV(text) {
       const cleanText = text.replace(/^\uFEFF/, '');
       const rows = [];
-      let row = [], field = '', inQuotes = false;
+      const sourceRowNumbers = [];
+      let row = [], field = '', inQuotes = false, lineNumber = 1, rowStartLine = 1;
+      const pushRow = () => {
+        row.push(field.trim());
+        if (row.some(v => v !== '')) {
+          rows.push(row);
+          sourceRowNumbers.push(rowStartLine);
+        }
+        row = [];
+        field = '';
+      };
       for (let i = 0; i < cleanText.length; i++) {
         const ch = cleanText[i], next = cleanText[i + 1];
         if (inQuotes) {
           if (ch === '"' && next === '"') { field += '"'; i++; }
           else if (ch === '"') inQuotes = false;
-          else field += ch;
+          else {
+            field += ch;
+            if (ch === '\r' && next === '\n') { field += next; i++; lineNumber++; }
+            else if (ch === '\n' || ch === '\r') lineNumber++;
+          }
         } else {
           if (ch === '"') inQuotes = true;
           else if (ch === ',') { row.push(field.trim()); field = ''; }
           else if (ch === '\r' && next === '\n') {
-            row.push(field.trim());
-            if (row.some(v => v !== '')) rows.push(row);
-            row = []; field = ''; i++;
+            pushRow();
+            i++;
+            rowStartLine = ++lineNumber;
           } else if (ch === '\n' || ch === '\r') {
-            row.push(field.trim());
-            if (row.some(v => v !== '')) rows.push(row);
-            row = []; field = '';
+            pushRow();
+            rowStartLine = ++lineNumber;
           } else field += ch;
         }
       }
       if (field.length > 0 || row.length > 0) {
-        row.push(field.trim());
-        if (row.some(v => v !== '')) rows.push(row);
+        pushRow();
       }
-      if (rows.length < 2) return { headers: [], records: [] };
+      if (rows.length < 2) return { headers: [], records: [], sourceRowNumbers: [] };
       const headers = rows[0].map((h, idx) => h || `欄位_${idx + 1}`);
       const records = rows.slice(1).map(r => {
         const obj = {};
@@ -1032,7 +1073,7 @@
         });
         return obj;
       });
-      return { headers, records };
+      return { headers, records, sourceRowNumbers: sourceRowNumbers.slice(1) };
     }
 
     function detectSchema(rows, cols) {
@@ -1184,8 +1225,14 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
     // =========================================================================
     // 5. Dataset Loading & Dashboard Rendering
     // =========================================================================
-    function loadDataset(rows, columns, meta, preserveMissingBackups = false) {
+    function loadDataset(rows, columns, meta, preserveMissingBackups = false, sourceRowNumbers = null) {
       state.rawRows = rows;
+      if (!preserveMissingBackups) state.sourceRowNumbers = new WeakMap();
+      rows.forEach((row, index) => {
+        if (!state.sourceRowNumbers.has(row)) {
+          state.sourceRowNumbers.set(row, sourceRowNumbers?.[index] ?? index + 2);
+        }
+      });
       state.columns = columns;
       state.meta = meta;
       state.lastStatisticsReport = null;
@@ -2369,9 +2416,10 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
       if (matrix.length < 2) throw new Error('Excel 第一個工作表中沒有資料列，請確認第一列為欄位名稱。');
 
       const headers = matrix[0].map((h, idx) => String(h ?? '').trim() || `欄位_${idx + 1}`);
-      const records = matrix.slice(1)
-        .filter(row => row.some(v => v !== null && v !== undefined && String(v).trim() !== ''))
-        .map(row => {
+      const sourceRows = matrix.slice(1)
+        .map((row, index) => ({ row, rowNumber: index + 2 }))
+        .filter(({ row }) => row.some(v => v !== null && v !== undefined && String(v).trim() !== ''));
+      const records = sourceRows.map(({ row }) => {
           const obj = {};
           headers.forEach((h, idx) => {
             const v = row[idx] !== undefined ? row[idx] : null;
@@ -2379,7 +2427,12 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
           });
           return obj;
         });
-      return { headers, records, sheetName: workbook.SheetNames[0] };
+      return {
+        headers,
+        records,
+        sourceRowNumbers: sourceRows.map(({ rowNumber }) => rowNumber),
+        sheetName: workbook.SheetNames[0]
+      };
     }
 
     function handleCSVFile(file) {
@@ -2389,11 +2442,12 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
       const reader = new FileReader();
       reader.onload = (e) => {
         try {
-          let headers = [], records = [], sheetName = '';
+          let headers = [], records = [], sourceRowNumbers = [], sheetName = '';
           if (isExcel) {
             const result = parseExcelWorkbook(e.target.result);
             headers = result.headers;
             records = result.records;
+            sourceRowNumbers = result.sourceRowNumbers;
             sheetName = result.sheetName;
           } else if (ext === 'csv') {
             let text = new TextDecoder('utf-8', { fatal: false }).decode(e.target.result);
@@ -2403,6 +2457,7 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
             const result = parseCSV(text);
             headers = result.headers;
             records = result.records;
+            sourceRowNumbers = result.sourceRowNumbers;
           } else {
             throw new Error('僅支援 .csv、.xls 與 .xlsx 格式。');
           }
@@ -2413,7 +2468,7 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
           loadDataset(records, headers, {
             name: `${file.name} (${records.length.toLocaleString('zh-TW')} 筆)`,
             sourceDesc: `本機匯入「${file.name}」${sheetName ? `・工作表：${sheetName}` : ''}・${records.length} 筆、${headers.length} 欄`,
-          });
+          }, false, sourceRowNumbers);
           showToast(`成功匯入「${file.name}」（共 ${records.length} 筆），所有分頁已同步更新！`, 'success');
         } catch (err) {
           showToast(err.message || '檔案解析失敗，請確認檔案格式。', 'error');
