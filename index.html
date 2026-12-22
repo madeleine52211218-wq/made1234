@@ -1570,8 +1570,7 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
     function renderTable(rows) {
       const thead = document.getElementById('tableHead');
       const tbody = document.getElementById('tableBody');
-      const priority = [state.idField, state.dateField, state.categoryField, state.valueField].filter(Boolean);
-      const displayCols = [...new Set([...priority, ...state.columns])].slice(0, 8);
+      const displayCols = state.columns;
 
       const sorted = [...rows];
       if (state.sort.col) {
