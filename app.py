@@ -71,11 +71,14 @@ def clean_val(v):
 def to_numeric_series(s: pd.Series) -> pd.Series:
     if pd.api.types.is_numeric_dtype(s):
         return pd.to_numeric(s, errors="coerce")
+    cleaned = s.astype(str).str.strip().str.replace("\u2212", "-", regex=False)
     cleaned = (
-        s.astype(str)
+        cleaned
+        .str.replace(r"^\((.*)\)$", r"-\1", regex=True)
         .str.strip()
         .str.replace(",", "", regex=False)
-        .str.replace(r"^[$NT¥€£]+", "", regex=True)
+        .str.replace(r"^(-?)[$NT¥€£]+", r"\1", regex=True)
+        .str.replace(r"%$", "", regex=True)
     )
     return pd.to_numeric(cleaned, errors="coerce")
 

@@ -351,6 +351,31 @@
           </div>
         </div>
 
+        <div class="mt-4 rounded-xl border border-sky-200 bg-sky-50/70 p-4">
+          <h3 class="text-sm font-bold text-slate-800">資料欄位型態</h3>
+          <p class="mt-1 text-xs leading-5 text-slate-600">若尺度變數被匯入為文字，請在此選擇欄位並指定「尺度數值」；設定會套用至統計分析、Seaborn 繪圖與存活分析。</p>
+          <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+            <div>
+              <label for="measurementColumnSelect" class="mb-1 block text-xs font-semibold text-slate-600">資料欄位</label>
+              <select id="measurementColumnSelect" class="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm text-slate-700" disabled>
+                <option value="">請先上傳資料</option>
+              </select>
+            </div>
+            <div>
+              <label for="measurementTypeSelect" class="mb-1 block text-xs font-semibold text-slate-600">測量型態</label>
+              <select id="measurementTypeSelect" class="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm text-slate-700" disabled>
+                <option value="automatic">自動判定</option>
+                <option value="numeric">尺度數值</option>
+                <option value="category">類別</option>
+                <option value="date">日期／時間</option>
+                <option value="identifier">識別碼</option>
+              </select>
+            </div>
+            <button id="applyMeasurementTypeBtn" type="button" class="rounded-lg bg-sky-700 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-sky-800 disabled:cursor-not-allowed disabled:opacity-50" disabled>套用型態</button>
+          </div>
+          <p id="measurementTypeStatus" class="mt-2 text-xs text-slate-600">上傳資料後可檢視或調整欄位型態。</p>
+        </div>
+
         <input id="statMethod" type="hidden" value="welch_t" />
         <div class="mt-5">
           <div class="mb-3">
@@ -843,6 +868,8 @@
       sourceRowNumbers: new WeakMap(),
       columns: [],
       columnTypes: {},
+      autoColumnTypes: {},
+      columnTypeOverrides: {},
       dateField: '',
       categoryField: '',
       valueField: '',
@@ -889,8 +916,11 @@
     function parseNumeric(val) {
       if (val === null || val === undefined || val === '') return null;
       if (typeof val === 'number') return Number.isFinite(val) ? val : null;
-      const cleaned = String(val).trim().replace(/,/g, '').replace(/^[$NT¥€£]+/i, '');
+      let cleaned = String(val).trim().replace(/\u2212/g, '-').replace(/,/g, '');
       if (!cleaned || /^(na|n\/a|null|nan|-)$/i.test(cleaned)) return null;
+      if (/^\(.*\)$/.test(cleaned)) cleaned = `-${cleaned.slice(1, -1)}`;
+      cleaned = cleaned.replace(/^(-?)[$NT¥€£]+/i, '$1');
+      if (cleaned.endsWith('%')) cleaned = cleaned.slice(0, -1).trim();
       const num = Number(cleaned);
       return Number.isFinite(num) ? num : null;
     }
@@ -1238,7 +1268,14 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
     }
 
     function getAnalysisRows() {
-      return getFilteredRows();
+      const numericColumns = state.columns.filter(column => state.columnTypes[column] === 'numeric');
+      return getFilteredRows().map(row => {
+        const normalized = { ...row };
+        numericColumns.forEach(column => {
+          normalized[column] = parseNumeric(row[column]);
+        });
+        return normalized;
+      });
     }
 
     // =========================================================================
@@ -1269,11 +1306,16 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
       }
 
       const schema = detectSchema(rows, columns);
-      state.columnTypes = schema.types;
-      state.dateField = schema.dateField;
-      state.categoryField = schema.categoryField;
-      state.valueField = schema.valueField;
-      state.idField = schema.idField;
+      if (!preserveMissingBackups) state.columnTypeOverrides = {};
+      state.autoColumnTypes = schema.types;
+      state.columnTypes = { ...schema.types, ...state.columnTypeOverrides };
+      const numericColumns = columns.filter(column => state.columnTypes[column] === 'numeric');
+      const categoryColumns = columns.filter(column => state.columnTypes[column] === 'category');
+      const dateColumns = columns.filter(column => state.columnTypes[column] === 'date');
+      state.dateField = dateColumns.includes(schema.dateField) ? schema.dateField : (dateColumns[0] || '');
+      state.categoryField = categoryColumns.includes(schema.categoryField) ? schema.categoryField : (categoryColumns[0] || '');
+      state.valueField = numericColumns.includes(schema.valueField) ? schema.valueField : (numericColumns[0] || '');
+      state.idField = columns.find(column => state.columnTypes[column] === 'identifier') || schema.idField;
       state.aggMode = isMoneyField(state.valueField) ? 'sum' : 'avg';
 
       const years = new Set();
@@ -1617,9 +1659,75 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
     // =========================================================================
     // 6. Populate Biostat / Seaborn / Survival Controls
     // =========================================================================
+    function updateMeasurementTypeControls() {
+      const columnSelect = document.getElementById('measurementColumnSelect');
+      const typeSelect = document.getElementById('measurementTypeSelect');
+      const applyButton = document.getElementById('applyMeasurementTypeBtn');
+      const status = document.getElementById('measurementTypeStatus');
+      const currentColumn = columnSelect.value;
+
+      columnSelect.innerHTML = state.columns.length
+        ? state.columns.map(column => `<option value="${escapeHtml(column)}">${escapeHtml(getShortLabel(column))}</option>`).join('')
+        : '<option value="">請先上傳資料</option>';
+      columnSelect.disabled = state.columns.length === 0;
+      typeSelect.disabled = state.columns.length === 0;
+      applyButton.disabled = state.columns.length === 0;
+
+      if (!state.columns.length) {
+        status.textContent = '上傳資料後可檢視或調整欄位型態。';
+        return;
+      }
+
+      if (state.columns.includes(currentColumn)) columnSelect.value = currentColumn;
+      const column = columnSelect.value;
+      typeSelect.value = state.columnTypes[column] || 'category';
+      const typeLabels = { numeric: '尺度數值', category: '類別', date: '日期／時間', identifier: '識別碼' };
+      status.textContent = `${getShortLabel(column)}目前型態：${typeLabels[typeSelect.value] || '自動判定'}。`;
+    }
+
+    function applyMeasurementType() {
+      const column = document.getElementById('measurementColumnSelect').value;
+      const type = document.getElementById('measurementTypeSelect').value;
+      if (!state.columns.includes(column)) return;
+
+      if (type === 'automatic') {
+        delete state.columnTypeOverrides[column];
+        state.columnTypes[column] = state.autoColumnTypes[column] || 'category';
+      } else {
+        state.columnTypeOverrides[column] = type;
+        state.columnTypes[column] = type;
+      }
+      const numericColumns = state.columns.filter(name => state.columnTypes[name] === 'numeric');
+      const categoryColumns = state.columns.filter(name => state.columnTypes[name] === 'category');
+      const dateColumns = state.columns.filter(name => state.columnTypes[name] === 'date');
+      if (!numericColumns.includes(state.valueField)) state.valueField = numericColumns[0] || '';
+      if (!categoryColumns.includes(state.categoryField)) state.categoryField = categoryColumns[0] || '';
+      if (!dateColumns.includes(state.dateField)) state.dateField = dateColumns[0] || '';
+      if (state.columnTypes[column] === 'identifier') state.idField = column;
+      else if (state.idField === column) state.idField = state.columns.find(name => name !== column && /(id|編號|序號|name|名稱)/i.test(name)) || '';
+
+      populateBiostatControls();
+      renderAll();
+      updateMeasurementTypeControls();
+      const appliedType = state.columnTypes[column];
+      const invalidCount = appliedType === 'numeric'
+        ? state.rawRows.filter(row => row[column] !== null && row[column] !== undefined && String(row[column]).trim() !== '' && parseNumeric(row[column]) === null).length
+        : 0;
+      const status = document.getElementById('measurementTypeStatus');
+      if (invalidCount) {
+        status.textContent = `${getShortLabel(column)}已設為尺度數值；${invalidCount} 筆非空內容無法轉成數字，分析時會略過這些值。`;
+      }
+      showToast(invalidCount
+        ? `已套用尺度數值；${invalidCount} 筆無法轉成數字的值會在分析時略過。`
+        : type === 'automatic'
+          ? `已將「${getShortLabel(column)}」還原為自動判定型態。`
+          : `已將「${getShortLabel(column)}」設為${type === 'numeric' ? '尺度數值' : type === 'category' ? '類別' : type === 'date' ? '日期／時間' : '識別碼'}。`);
+    }
+
     function populateBiostatControls() {
+      updateMeasurementTypeControls();
       const numCols = state.columns.filter(c => state.columnTypes[c] === 'numeric');
-      const catCols = state.columns.filter(c => state.columnTypes[c] !== 'numeric' || new Set(state.rawRows.map(r => r[c])).size <= 15);
+      const catCols = state.columns.filter(c => state.columnTypes[c] === 'category' || (state.columnTypes[c] === 'numeric' && new Set(state.rawRows.map(r => r[c])).size <= 15));
       const allCols = state.columns;
 
       const optHtml = (list) => list.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(getShortLabel(c))}</option>`).join('');
@@ -1627,7 +1735,7 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
       // Stats tab
       document.getElementById('statVar1').innerHTML = optHtml(numCols.length ? numCols : allCols);
       document.getElementById('statGroupVar').innerHTML = optHtml(catCols.length ? catCols : allCols);
-      document.getElementById('statVar2').innerHTML = optHtml(allCols);
+      document.getElementById('statVar2').innerHTML = optHtml(numCols.length ? numCols : allCols);
 
       if (state.valueField) document.getElementById('statVar1').value = state.valueField;
       if (state.categoryField) document.getElementById('statGroupVar').value = state.categoryField;
@@ -1667,7 +1775,7 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
       const chiSquareHint = document.getElementById('chiSquareAvailabilityHint');
       const runStatsBtn = document.getElementById('runStatsBtn');
       const numCols = state.columns.filter(c => state.columnTypes[c] === 'numeric');
-      const catCols = state.columns.filter(c => state.columnTypes[c] !== 'numeric' || new Set(state.rawRows.map(r => r[c])).size <= 15);
+      const catCols = state.columns.filter(c => state.columnTypes[c] === 'category' || (state.columnTypes[c] === 'numeric' && new Set(state.rawRows.map(r => r[c])).size <= 15));
       const optHtml = (list) => list.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(getShortLabel(c))}</option>`).join('');
 
       chiSquareHint.classList.toggle('hidden', m !== 'chi2');
@@ -2952,6 +3060,8 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
       if (document.getElementById('statMethod').value === 'welch_t') populateTwoSubGroups();
     });
     document.getElementById('runStatsBtn').addEventListener('click', executeStatistics);
+    document.getElementById('measurementColumnSelect').addEventListener('change', updateMeasurementTypeControls);
+    document.getElementById('applyMeasurementTypeBtn').addEventListener('click', applyMeasurementType);
 
     // Seaborn events
     document.getElementById('sbPlotType').addEventListener('change', (e) => {
