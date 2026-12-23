@@ -10,7 +10,7 @@ GitHub Pages 上的統計檢定、Seaborn 繪圖、Kaplan-Meier 與 Cox 分析�
 - 載入完成後，統計分析方法包含描述統計、單一樣本 t 檢定、兩獨立組與配對樣本比較、多組比較、類別關聯、Pearson／Spearman 相關、常態性檢定及 ROC；Seaborn 圖表、Kaplan-Meier 與 Cox 分析也都在瀏覽器執行。
 - 若 Excel／CSV 將尺度變數匯入為文字，可在「統計檢定」分頁的「資料欄位型態」設定為「尺度數值」；設定會套用至統計分析、Seaborn 繪圖與存活分析，也可改回「自動判定」。無法轉成數字的非空值會在分析時略過並顯示筆數。
 - 尺度數值可用自訂切點、等寬區間或等人數分位數建立類別分組欄位；可自訂組別名稱或使用自動區間名稱。產生的欄位會保留在資料明細中，可作為統計檢定、圖表與存活分析的分組變數；原始尺度欄位不會被修改。分位數分組遇到大量相同值時，實際組數可能少於設定值。
-- 統計檢定介面分為「描述統計」、「有母數／無母數檢定」與「卡方檢定」三類；選擇類別後再選擇對應方法與欄位設定。方法包含摘要與常態性檢定、t／Welch／Mann–Whitney／Wilcoxon／ANOVA／Kruskal–Wallis／Pearson／Spearman／ROC，以及 Pearson 卡方、Yates 校正與 Fisher 精確檢定。
+- 主分頁列將統計分析拆分為「描述統計」、「有母數／無母數檢定」與「卡方檢定」三個獨立入口；每個分頁只顯示對應方法與欄位設定。方法包含摘要與常態性檢定、t／Welch／Mann–Whitney／Wilcoxon／ANOVA／Kruskal–Wallis／Pearson／Spearman／ROC，以及 Pearson 卡方、Yates 校正與 Fisher 精確檢定。
 - 兩獨立組比較提供 Welch／Student t-test 與 Mann–Whitney U；配對比較提供配對 t-test 與 Wilcoxon 符號等級檢定；多組比較提供單因子／Welch ANOVA、Kruskal–Wallis 與事後比較。
 - 「交接報告」分頁會彙整本次資料集載入後所有成功執行的統計檢定、Seaborn 繪圖、Kaplan-Meier 與 Cox 分析結果及圖表，連同資料概況與每次執行時的篩選條件，並可下載含內嵌圖表的 Markdown 或列印／另存 PDF。網站會依各項結果在瀏覽器本機自動產生交接敘述；使用者可編輯內容，或按「依分析結果重新生成」恢復自動摘要，也可補上研究摘要、待辦與注意事項。後續待辦及限制／注意事項欄位可留白，留白時不會在報告中顯示相應區塊。分析紀錄只保留在目前瀏覽器工作階段，重新載入網站或更換資料集後會清空。
 
