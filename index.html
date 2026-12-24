@@ -701,7 +701,7 @@
 
         <div class="mt-4 rounded-xl border border-sky-200 bg-sky-50/70 p-4">
           <h3 class="text-sm font-bold text-slate-800">存活分析尺度變數</h3>
-          <p class="mt-1 text-xs leading-5 text-slate-600">可在此將匯入為文字的時間／協變數指定為尺度數值，或將尺度變數切成組別供 KM 分層分析使用。原始欄位不會被修改。</p>
+          <p class="mt-1 text-xs leading-5 text-slate-600">可在此將匯入為文字的時間／協變數指定為尺度數值，或將尺度變數切成組別供 KM 與 Cox 分析使用。從此處建立的分組會自動設為 KM 分組及唯一 Cox 協變數；新分組也會置頂顯示。原始欄位不會被修改。</p>
           <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
             <div>
               <label for="survMeasurementColumnSelect" class="mb-1 block text-xs font-semibold text-slate-600">資料欄位</label>
@@ -1905,8 +1905,14 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
       state.columnTypeOverrides[groupedColumn] = 'category';
       state.categoryField = groupedColumn;
       populateBiostatControls();
+      if (prefix === 'surv') {
+        document.getElementById('survGroupCol').value = groupedColumn;
+        document.querySelectorAll('.cox-cov-cb').forEach(input => {
+          input.checked = input.value === groupedColumn;
+        });
+      }
       renderAll();
-      showToast(`已建立「${groupedColumn}」${labels.length} 組${missingCount ? `；${missingCount} 筆缺失或非數值資料保留為缺失` : ''}。`);
+      showToast(`已建立「${groupedColumn}」${labels.length} 組${prefix === 'surv' ? '，並已選為 KM 分組及唯一 Cox 協變數' : ''}${missingCount ? `；${missingCount} 筆缺失或非數值資料保留為缺失` : ''}。`);
     }
 
     function updateMeasurementTypeControls(prefix = '') {
@@ -1982,6 +1988,10 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
       updateScaleGroupingControls('surv');
       const numCols = state.columns.filter(c => state.columnTypes[c] === 'numeric');
       const catCols = state.columns.filter(c => state.columnTypes[c] === 'category' || (state.columnTypes[c] === 'numeric' && new Set(state.rawRows.map(r => r[c])).size <= 15));
+      const prioritizedCatCols = [
+        ...catCols.filter(column => state.derivedGroupingColumns.has(column)),
+        ...catCols.filter(column => !state.derivedGroupingColumns.has(column))
+      ];
       const allCols = state.columns;
 
       const optHtml = (list) => list.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(getShortLabel(c))}</option>`).join('');
@@ -2005,11 +2015,14 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
       // Survival tab
       document.getElementById('survDurationCol').innerHTML = optHtml(numCols.length ? numCols : allCols);
       document.getElementById('survEventCol').innerHTML = optHtml(allCols);
-      document.getElementById('survGroupCol').innerHTML = `<option value="">（整體不分組）</option>` + optHtml(catCols);
+      document.getElementById('survGroupCol').innerHTML = `<option value="">（整體不分組）</option>` + optHtml(prioritizedCatCols);
       // Cox covariates checkboxes
       const coxDefaults = new Set(numCols.slice(0, 2));
       const excludeCols = new Set([state.idField, state.dateField, 'Overall Survival (Months)', 'Overall Survival Status', 'OS status', 'Progress Free Survival (Months)', 'Progression Free Status', 'PFS status']);
-      const covCandidates = state.columns.filter(c => !excludeCols.has(c));
+      const covCandidates = [
+        ...state.columns.filter(c => state.derivedGroupingColumns.has(c) && !excludeCols.has(c)),
+        ...state.columns.filter(c => !state.derivedGroupingColumns.has(c) && !excludeCols.has(c))
+      ];
       document.getElementById('coxCovariatesBox').innerHTML = covCandidates.map(c => `
         <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 hover:border-indigo-300">
           <input type="checkbox" class="cox-cov-cb rounded text-indigo-600" value="${escapeHtml(c)}" ${coxDefaults.has(c) ? 'checked' : ''} />
