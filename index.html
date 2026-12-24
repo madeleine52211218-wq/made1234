@@ -692,11 +692,69 @@
         <div class="flex flex-col justify-between gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-center">
           <div>
             <h2 class="text-base font-bold text-slate-900">存活分析設定（Kaplan-Meier &amp; Cox Proportional Hazards）</h2>
-            <p class="mt-0.5 text-xs text-slate-500">使用 <code>lifelines</code> 套件計算 Log-rank 檢定、中位存活時間、Hazard Ratio (HR) 與 95% 信賴區間</p>
+            <p class="mt-0.5 text-xs text-slate-500">使用 <code>lifelines</code> 套件計算 Log-rank 檢定、中位存活時間、Hazard Ratio (HR) 與 95% 信賴區間；尺度欄位可在此設定型態及建立分組。</p>
           </div>
           <button id="runSurvivalBtn" type="button" class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700">
             執行存活分析 (KM + Cox)
           </button>
+        </div>
+
+        <div class="mt-4 rounded-xl border border-sky-200 bg-sky-50/70 p-4">
+          <h3 class="text-sm font-bold text-slate-800">存活分析尺度變數</h3>
+          <p class="mt-1 text-xs leading-5 text-slate-600">可在此將匯入為文字的時間／協變數指定為尺度數值，或將尺度變數切成組別供 KM 分層分析使用。原始欄位不會被修改。</p>
+          <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+            <div>
+              <label for="survMeasurementColumnSelect" class="mb-1 block text-xs font-semibold text-slate-600">資料欄位</label>
+              <select id="survMeasurementColumnSelect" class="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm text-slate-700" disabled>
+                <option value="">請先上傳資料</option>
+              </select>
+            </div>
+            <div>
+              <label for="survMeasurementTypeSelect" class="mb-1 block text-xs font-semibold text-slate-600">測量型態</label>
+              <select id="survMeasurementTypeSelect" class="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm text-slate-700" disabled>
+                <option value="automatic">自動判定</option>
+                <option value="numeric">尺度數值</option>
+                <option value="category">類別</option>
+                <option value="date">日期／時間</option>
+                <option value="identifier">識別碼</option>
+              </select>
+            </div>
+            <button id="survApplyMeasurementTypeBtn" type="button" class="rounded-lg bg-sky-700 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-sky-800 disabled:cursor-not-allowed disabled:opacity-50" disabled>套用型態</button>
+          </div>
+          <p id="survMeasurementTypeStatus" class="mt-2 text-xs text-slate-600">上傳資料後可檢視或調整欄位型態。</p>
+
+          <div class="mt-3 grid grid-cols-1 gap-3 border-t border-sky-200 pt-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <label for="survScaleGroupColumn" class="mb-1 block text-xs font-semibold text-slate-600">尺度變數</label>
+              <select id="survScaleGroupColumn" class="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm text-slate-700" disabled>
+                <option value="">請先上傳尺度數值</option>
+              </select>
+            </div>
+            <div>
+              <label for="survScaleGroupMethod" class="mb-1 block text-xs font-semibold text-slate-600">分組方式</label>
+              <select id="survScaleGroupMethod" class="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm text-slate-700" disabled>
+                <option value="custom">自訂切點</option>
+                <option value="width">等寬區間</option>
+                <option value="frequency">等人數分位數</option>
+              </select>
+            </div>
+            <div id="survScaleGroupCountWrap" class="hidden">
+              <label for="survScaleGroupCount" class="mb-1 block text-xs font-semibold text-slate-600">組數</label>
+              <input id="survScaleGroupCount" type="number" min="2" max="50" step="1" value="4" class="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm text-slate-700" />
+            </div>
+            <div id="survScaleGroupCutPointsWrap">
+              <label for="survScaleGroupCutPoints" class="mb-1 block text-xs font-semibold text-slate-600">切點（逗號分隔）</label>
+              <input id="survScaleGroupCutPoints" type="text" placeholder="例如：10, 20, 30" class="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm text-slate-700" />
+            </div>
+            <div class="sm:col-span-2 lg:col-span-4">
+              <label for="survScaleGroupLabels" class="mb-1 block text-xs font-semibold text-slate-600">組別名稱（逗號分隔，可留白自動命名）</label>
+              <input id="survScaleGroupLabels" type="text" placeholder="例如：低, 中, 高" class="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm text-slate-700" />
+            </div>
+            <div class="flex flex-col gap-2 sm:col-span-2 lg:col-span-4 sm:flex-row sm:items-center sm:justify-between">
+              <p id="survScaleGroupHint" class="text-xs leading-5 text-slate-600">自訂切點會建立「≤切點」與「>切點」區間；缺失或非數值資料會保留缺失。</p>
+              <button id="survCreateScaleGroupsBtn" type="button" class="shrink-0 rounded-lg bg-violet-700 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-50" disabled>建立分組欄位</button>
+            </div>
+          </div>
         </div>
 
         <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3 lg:grid-cols-6">
@@ -1706,13 +1764,18 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
     // =========================================================================
     // 6. Populate Biostat / Seaborn / Survival Controls
     // =========================================================================
-    function updateScaleGroupingControls() {
-      const columnSelect = document.getElementById('scaleGroupColumn');
-      const methodSelect = document.getElementById('scaleGroupMethod');
-      const countWrap = document.getElementById('scaleGroupCountWrap');
-      const cutPointsWrap = document.getElementById('scaleGroupCutPointsWrap');
-      const createButton = document.getElementById('createScaleGroupsBtn');
-      const hint = document.getElementById('scaleGroupHint');
+    function getScaleControl(prefix, id) {
+      const prefixedId = prefix ? `${prefix}${id[0].toUpperCase()}${id.slice(1)}` : id;
+      return document.getElementById(prefixedId);
+    }
+
+    function updateScaleGroupingControls(prefix = '') {
+      const columnSelect = getScaleControl(prefix, 'scaleGroupColumn');
+      const methodSelect = getScaleControl(prefix, 'scaleGroupMethod');
+      const countWrap = getScaleControl(prefix, 'scaleGroupCountWrap');
+      const cutPointsWrap = getScaleControl(prefix, 'scaleGroupCutPointsWrap');
+      const createButton = getScaleControl(prefix, 'createScaleGroupsBtn');
+      const hint = getScaleControl(prefix, 'scaleGroupHint');
       const numericColumns = state.columns.filter(column =>
         state.columnTypes[column] === 'numeric' && !state.derivedGroupingColumns.has(column)
       );
@@ -1737,9 +1800,9 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
       hint.textContent = hints[method] || hints.custom;
     }
 
-    function createScaleGroups() {
-      const column = document.getElementById('scaleGroupColumn').value;
-      const method = document.getElementById('scaleGroupMethod').value;
+    function createScaleGroups(prefix = '') {
+      const column = getScaleControl(prefix, 'scaleGroupColumn').value;
+      const method = getScaleControl(prefix, 'scaleGroupMethod').value;
       const values = state.rawRows
         .map(row => parseNumeric(row[column]))
         .filter(value => value !== null)
@@ -1758,7 +1821,7 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
 
       let boundaries;
       if (method === 'custom') {
-        const rawCuts = document.getElementById('scaleGroupCutPoints').value.trim();
+        const rawCuts = getScaleControl(prefix, 'scaleGroupCutPoints').value.trim();
         boundaries = rawCuts.split(',').map(value => parseNumeric(value.trim()));
         if (!rawCuts || boundaries.some(value => value === null)) {
           showToast('請輸入有效切點，並以逗號分隔，例如：10, 20。', 'error');
@@ -1771,7 +1834,7 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
           return;
         }
       } else {
-        const groupCount = Number(document.getElementById('scaleGroupCount').value);
+        const groupCount = Number(getScaleControl(prefix, 'scaleGroupCount').value);
         if (!Number.isInteger(groupCount) || groupCount < 2 || groupCount > 50) {
           showToast('組數請輸入 2 到 50 的整數。', 'error');
           return;
@@ -1796,7 +1859,7 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
         return;
       }
 
-      const labelInput = document.getElementById('scaleGroupLabels').value.trim();
+      const labelInput = getScaleControl(prefix, 'scaleGroupLabels').value.trim();
       const suppliedLabels = labelInput ? labelInput.split(',').map(label => label.trim()) : [];
       if (suppliedLabels.some(label => !label)) {
         showToast('請為每一組填寫名稱，名稱以逗號分隔；若要自動命名請清空欄位。', 'error');
@@ -1846,11 +1909,11 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
       showToast(`已建立「${groupedColumn}」${labels.length} 組${missingCount ? `；${missingCount} 筆缺失或非數值資料保留為缺失` : ''}。`);
     }
 
-    function updateMeasurementTypeControls() {
-      const columnSelect = document.getElementById('measurementColumnSelect');
-      const typeSelect = document.getElementById('measurementTypeSelect');
-      const applyButton = document.getElementById('applyMeasurementTypeBtn');
-      const status = document.getElementById('measurementTypeStatus');
+    function updateMeasurementTypeControls(prefix = '') {
+      const columnSelect = getScaleControl(prefix, 'measurementColumnSelect');
+      const typeSelect = getScaleControl(prefix, 'measurementTypeSelect');
+      const applyButton = getScaleControl(prefix, 'applyMeasurementTypeBtn');
+      const status = getScaleControl(prefix, 'measurementTypeStatus');
       const currentColumn = columnSelect.value;
 
       const measurementColumns = state.columns.filter(column => !state.derivedGroupingColumns.has(column));
@@ -1873,9 +1936,9 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
       status.textContent = `${getShortLabel(column)}目前型態：${typeLabels[typeSelect.value] || '自動判定'}。`;
     }
 
-    function applyMeasurementType() {
-      const column = document.getElementById('measurementColumnSelect').value;
-      const type = document.getElementById('measurementTypeSelect').value;
+    function applyMeasurementType(prefix = '') {
+      const column = getScaleControl(prefix, 'measurementColumnSelect').value;
+      const type = getScaleControl(prefix, 'measurementTypeSelect').value;
       if (!state.columns.includes(column)) return;
 
       if (type === 'automatic') {
@@ -1901,7 +1964,7 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
       const invalidCount = appliedType === 'numeric'
         ? state.rawRows.filter(row => row[column] !== null && row[column] !== undefined && String(row[column]).trim() !== '' && parseNumeric(row[column]) === null).length
         : 0;
-      const status = document.getElementById('measurementTypeStatus');
+      const status = getScaleControl(prefix, 'measurementTypeStatus');
       if (invalidCount) {
         status.textContent = `${getShortLabel(column)}已設為尺度數值；${invalidCount} 筆非空內容無法轉成數字，分析時會略過這些值。`;
       }
@@ -1914,7 +1977,9 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
 
     function populateBiostatControls() {
       updateMeasurementTypeControls();
+      updateMeasurementTypeControls('surv');
       updateScaleGroupingControls();
+      updateScaleGroupingControls('surv');
       const numCols = state.columns.filter(c => state.columnTypes[c] === 'numeric');
       const catCols = state.columns.filter(c => state.columnTypes[c] === 'category' || (state.columnTypes[c] === 'numeric' && new Set(state.rawRows.map(r => r[c])).size <= 15));
       const allCols = state.columns;
@@ -3285,6 +3350,10 @@ json.dumps(_result, ensure_ascii=False, allow_nan=False)
     document.getElementById('applyMeasurementTypeBtn').addEventListener('click', applyMeasurementType);
     document.getElementById('scaleGroupMethod').addEventListener('change', updateScaleGroupingControls);
     document.getElementById('createScaleGroupsBtn').addEventListener('click', createScaleGroups);
+    document.getElementById('survMeasurementColumnSelect').addEventListener('change', () => updateMeasurementTypeControls('surv'));
+    document.getElementById('survApplyMeasurementTypeBtn').addEventListener('click', () => applyMeasurementType('surv'));
+    document.getElementById('survScaleGroupMethod').addEventListener('change', () => updateScaleGroupingControls('surv'));
+    document.getElementById('survCreateScaleGroupsBtn').addEventListener('click', () => createScaleGroups('surv'));
 
     // Seaborn events
     document.getElementById('sbPlotType').addEventListener('change', (e) => {
